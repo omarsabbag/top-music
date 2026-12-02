@@ -313,7 +313,7 @@
     border-bottom: 1px solid var(--line);
   }
   .bar.bottom {
-    padding-bottom: max(6px, var(--safe-bottom));
+    padding-bottom: max(6px, calc(var(--safe-bottom) - 14px));
     justify-content: space-between;
   }
   .bar.locked button,

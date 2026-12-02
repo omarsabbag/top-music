@@ -2,13 +2,18 @@
   import { navigate, router } from './lib/router.svelte'
   import { SAMPLE_SONG_BODY } from './lib/sample/songs'
   import { DEFAULT_ACCENT, DEFAULT_PROFILE, type DisplaySettings } from './lib/settings/types'
+  import Debug from './screens/Debug.svelte'
   import Live from './screens/Live.svelte'
 
   // Prototype wiring (Task 6): sample song only, settings kept in memory.
   let sampleSettings = $state<DisplaySettings>({ ...DEFAULT_PROFILE })
+  let isDebug = $state(location.hash === '#/debug')
+  addEventListener('hashchange', () => (isDebug = location.hash === '#/debug'))
 </script>
 
-{#if router.route.name === 'live'}
+{#if isDebug}
+  <Debug />
+{:else if router.route.name === 'live'}
   <Live
     body={SAMPLE_SONG_BODY}
     settings={sampleSettings}
@@ -39,6 +44,7 @@
       />
     </label>
     <p class="hint">Preview: this screen dims like the show screen will.</p>
+    <a class="hint" href="#/debug">Display diagnostics</a>
   </main>
   {#if sampleSettings.brightness < 100}
     <div class="dim" style:opacity={(100 - sampleSettings.brightness) / 100}></div>

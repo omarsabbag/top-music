@@ -38,7 +38,11 @@
         oninput={(e) => (sampleSettings = { ...sampleSettings, brightness: Number(e.currentTarget.value) })}
       />
     </label>
+    <p class="hint">Preview: this screen dims like the show screen will.</p>
   </main>
+  {#if sampleSettings.brightness < 100}
+    <div class="dim" style:opacity={(100 - sampleSettings.brightness) / 100}></div>
+  {/if}
 {/if}
 
 <style>
@@ -62,6 +66,17 @@
     font-size: 17px;
     border-radius: 999px;
     padding: 14px 24px;
+  }
+  .hint {
+    margin: 0;
+    color: var(--text-2);
+    font-size: 14px;
+  }
+  .dim {
+    position: fixed;
+    inset: 0;
+    background: #000;
+    pointer-events: none;
   }
   .dimtest {
     display: flex;

@@ -25,6 +25,11 @@
 
 * { box-sizing: border-box; }
 
+html {
+  /* Stops iOS double-tap zoom on quick repeated taps (e.g. font size +/−). Pinch zoom still works. */
+  touch-action: manipulation;
+}
+
 html, body {
   margin: 0;
   height: 100%;
@@ -43,6 +48,7 @@ button {
   cursor: pointer;
   min-height: var(--tap);
   min-width: var(--tap);
+  touch-action: manipulation;
 }
 
 button:disabled { cursor: default; }

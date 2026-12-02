@@ -112,7 +112,8 @@
   let pointer: { id: number; x: number; y: number; lastY: number; t: number; dragging: boolean } | null = null
 
   function onPointerDown(e: PointerEvent) {
-    if (pointer) return
+    // Controls handle their own taps; never capture them as lyric gestures.
+    if (pointer || (e.target as HTMLElement).closest('button')) return
     pointer = { id: e.pointerId, x: e.clientX, y: e.clientY, lastY: e.clientY, t: performance.now(), dragging: false }
     viewport.setPointerCapture(e.pointerId)
   }
@@ -252,12 +253,13 @@
     {#if !playing}
       <div class="status">{ended ? 'END' : atStart ? 'TAP TO PLAY' : 'PAUSED'}</div>
     {/if}
-    {#if fullscreen}
-      <button class="icon exit" class:locked onclick={() => (fullscreen = false)} disabled={locked} aria-label="Exit fullscreen">
-        <Icon name="exitFullscreen" />
-      </button>
-    {/if}
   </div>
+
+  {#if fullscreen}
+    <button class="icon exit" class:locked onclick={() => (fullscreen = false)} disabled={locked} aria-label="Exit fullscreen">
+      <Icon name="exitFullscreen" />
+    </button>
+  {/if}
 
   <div class="progress" class:fullscreen aria-hidden="true"><div class="fill" bind:this={progressFill}></div></div>
 
@@ -398,6 +400,7 @@
     color: #fff;
     background: rgba(0, 0, 0, 0.35);
     border-radius: 12px;
+    z-index: 3;
   }
   .progress {
     flex: none;

@@ -1,11 +1,16 @@
 <script lang="ts">
   import { onMount } from 'svelte'
   import { actionForKey } from './lib/input/keys'
-  import { navigate, router } from './lib/router.svelte'
+  import { router } from './lib/router.svelte'
   import { app, db, initApp, session } from './lib/state.svelte'
   import Debug from './screens/Debug.svelte'
   import Library from './screens/Library.svelte'
   import LiveRoute from './screens/LiveRoute.svelte'
+  import PedalSettings from './screens/PedalSettings.svelte'
+  import SetlistEditor from './screens/SetlistEditor.svelte'
+  import Settings from './screens/Settings.svelte'
+  import SkinEditor from './screens/SkinEditor.svelte'
+  import Skins from './screens/Skins.svelte'
   import SongEditor from './screens/SongEditor.svelte'
 
   let isDebug = $state(location.hash === '#/debug')
@@ -52,13 +57,18 @@
   <LiveRoute songId={route.songId} from={route.from} />
 {:else if route.name === 'songEdit'}
   {#key route.songId}<SongEditor songId={route.songId} />{/key}
-{:else if route.name === 'library'}
-  <Library />
+{:else if route.name === 'setlistEdit'}
+  {#key route.setlistId}<SetlistEditor setlistId={route.setlistId} />{/key}
+{:else if route.name === 'settings'}
+  {#key route.songId}<Settings songId={route.songId} />{/key}
+{:else if route.name === 'pedal'}
+  <PedalSettings />
+{:else if route.name === 'skins'}
+  <Skins />
+{:else if route.name === 'skinEdit'}
+  {#key route.skinId}<SkinEditor skinId={route.skinId} />{/key}
 {:else}
-  <div class="screen">
-    <p class="subtle">Coming in the next step.</p>
-    <button class="btn-secondary" onclick={() => navigate({ name: 'library' })}>Back to library</button>
-  </div>
+  <Library />
 {/if}
 
 {#if session.toast}

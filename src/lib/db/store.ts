@@ -40,6 +40,9 @@ export interface Store {
 
 export const newId = (): string => crypto.randomUUID()
 
+/** Detaches UI state (e.g. Svelte $state proxies) into plain, cloneable data. All records are JSON-safe. */
+const plain = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T
+
 const defaultAppSettings = (): AppSettings => ({
   accentColor: DEFAULT_ACCENT,
   activeSkinId: null,
@@ -82,7 +85,7 @@ export async function openStore(dbName = 'top-music', now: () => number = Date.n
   const list = async <T extends Rec>(c: Collection) =>
     ((await db.getAll(c)) as unknown as T[]).filter((r) => r.deletedAt === null)
   const save = async <T extends Rec>(c: Collection, rec: T): Promise<T> => {
-    const out = { ...rec, updatedAt: now() }
+    const out = plain({ ...rec, updatedAt: now() })
     await db.put(c, out as never)
     return out
   }
@@ -103,7 +106,7 @@ export async function openStore(dbName = 'top-music', now: () => number = Date.n
       const song: Song = {
         id: newId(),
         body,
-        settings: structuredClone(profile.settings),
+        settings: plain(profile.settings),
         favorite: false,
         createdAt: t,
         updatedAt: t,
@@ -124,15 +127,15 @@ export async function openStore(dbName = 'top-music', now: () => number = Date.n
     deleteSkin: (id) => remove('skins', id),
     getProfile: () => kv<ProfileRecord>('profile', () => ({ settings: structuredClone(DEFAULT_PROFILE), updatedAt: 0 })),
     async saveProfile(settings) {
-      await db.put('kv', { settings: structuredClone(settings), updatedAt: now() } satisfies ProfileRecord, 'profile')
+      await db.put('kv', { settings: plain(settings), updatedAt: now() } satisfies ProfileRecord, 'profile')
     },
     getAppSettings: () => kv<AppSettings>('app', defaultAppSettings),
     async saveAppSettings(a) {
-      await db.put('kv', { ...structuredClone(a), updatedAt: now() }, 'app')
+      await db.put('kv', { ...plain(a), updatedAt: now() }, 'app')
     },
     getDeviceState: () => kv<DeviceState>('device', defaultDevice),
     async saveDeviceState(d) {
-      await db.put('kv', structuredClone(d), 'device')
+      await db.put('kv', plain(d), 'device')
     },
     async exportAll() {
       return {
@@ -143,7 +146,8 @@ export async function openStore(dbName = 'top-music', now: () => number = Date.n
         appSettings: await store.getAppSettings(),
       }
     },
-    async replaceAll(data) {
+    async replaceAll(input) {
+      const data = plain(input)
       const tx = db.transaction(['songs', 'setlists', 'skins', 'kv'], 'readwrite')
       for (const c of ['songs', 'setlists', 'skins'] as const) {
         await tx.objectStore(c).clear()

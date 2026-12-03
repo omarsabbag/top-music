@@ -116,3 +116,21 @@ describe('exportAll / replaceAll', () => {
     expect(await store.listSongs()).toHaveLength(1)
   })
 })
+
+describe('reactive proxies from the UI', () => {
+  test('records holding Proxy objects are saved as plain data', async () => {
+    const songIds = new Proxy(['a', 'b'], {})
+    const saved = await store.saveSetlist({ id: 'P1', name: 'Proxy', songIds, updatedAt: 0, deletedAt: null })
+    expect(saved.songIds).toEqual(['a', 'b'])
+    expect((await store.getSetlist('P1'))!.songIds).toEqual(['a', 'b'])
+    const settings = new Proxy({ ...DEFAULT_PROFILE }, {})
+    await store.saveProfile(settings)
+    const song = await store.createSong('x')
+    await store.saveSong({ ...song, settings: new Proxy({ ...song.settings }, {}) })
+    await store.saveSkin({ id: 'K', name: 'k', overrides: new Proxy({ textColor: '#000' }, {}), updatedAt: 0, deletedAt: null })
+    const app = await store.getAppSettings()
+    await store.saveAppSettings({ ...app, keyMap: new Proxy({ ...app.keyMap }, {}) })
+    await store.saveDeviceState(new Proxy({ syncedVersions: {}, lastExportAt: null, wakeHintShown: true }, {}))
+    expect((await store.getDeviceState()).wakeHintShown).toBe(true)
+  })
+})

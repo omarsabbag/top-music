@@ -16,6 +16,8 @@ export type Setlist = {
   id: string
   name: string
   songIds: string[]
+  /** Missing on setlists made before sorting existed. */
+  createdAt?: number
   updatedAt: number
   deletedAt: number | null
 }

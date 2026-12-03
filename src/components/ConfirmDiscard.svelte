@@ -1,12 +1,13 @@
 <script lang="ts">
   import Sheet from './Sheet.svelte'
-  let { open, onKeep, onDiscard }: { open: boolean; onKeep: () => void; onDiscard: () => void } = $props()
+  let { open, onKeep, onDiscard, onSave }: { open: boolean; onKeep: () => void; onDiscard: () => void; onSave: () => void } = $props()
 </script>
 
 <Sheet {open} onClose={onKeep}>
   <div class="discard">
-    <p><strong>Discard changes?</strong><br /><span class="subtle">Your edits have not been saved.</span></p>
-    <button class="btn-primary" onclick={onKeep}>Keep editing</button>
+    <p><strong>Unsaved changes</strong><br /><span class="subtle">Save them before leaving?</span></p>
+    <button class="btn-primary" onclick={onSave}>Save</button>
+    <button class="btn-secondary wide" onclick={onKeep}>Keep editing</button>
     <button class="btn-secondary btn-danger wide" onclick={onDiscard}>Discard</button>
   </div>
 </Sheet>

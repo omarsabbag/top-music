@@ -49,7 +49,7 @@
         {:else if line.kind === 'comment'}
           <div class="note"><span class="note-label">NOTE</span>{line.text}</div>
         {:else if line.kind === 'start'}
-          <div class="start" data-start aria-label="Start here"><span>➤</span></div>
+          <div class="start" data-start aria-label="Start here"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2 L14 8 L2 14 L5 8 Z" /></svg></div>
         {:else}
           <div class="empty"></div>
         {/if}
@@ -126,13 +126,13 @@
     position: relative;
     height: 0;
   }
-  .start span {
+  .start svg {
     position: absolute;
-    left: -21px;
-    top: 0.1em;
-    font-size: 18px;
-    line-height: 1;
-    color: var(--start-arrow, #ff8a00);
+    left: -22px;
+    top: calc(0.625em - 9px);
+    width: 18px;
+    height: 18px;
+    fill: var(--start-arrow, #ff8a00);
   }
   .empty { height: 0.6em; }
 </style>

@@ -5,6 +5,7 @@ export type Route =
   | { name: 'live'; songId: string; from: LiveFrom }
   | { name: 'songEdit'; songId: string | 'new' }
   | { name: 'setlistEdit'; setlistId: string | 'new' }
+  | { name: 'setlist'; setlistId: string }
   | { name: 'settings'; songId: string | null }
   | { name: 'pedal' }
   | { name: 'skins' }
@@ -39,6 +40,9 @@ export function parseRoute(hash: string): Route {
     case 'setlist':
       if (parts.length === 2) return { name: 'setlistEdit', setlistId: parts[1] }
       break
+    case 'setlists':
+      if (parts.length === 2) return { name: 'setlist', setlistId: parts[1] }
+      break
     case 'settings':
       if (parts.length === 1) return { name: 'settings', songId: params.get('song') }
       if (parts.length === 2 && parts[1] === 'pedal') return { name: 'pedal' }
@@ -64,6 +68,8 @@ export function routeToHash(route: Route): string {
       return `#/song/${enc(route.songId)}`
     case 'setlistEdit':
       return `#/setlist/${enc(route.setlistId)}`
+    case 'setlist':
+      return `#/setlists/${enc(route.setlistId)}`
     case 'settings':
       return route.songId ? `#/settings?song=${enc(route.songId)}` : '#/settings'
     case 'pedal':

@@ -79,6 +79,13 @@ export function parseSong(text: string): ParsedSong {
       } else if (SECTION_END.has(name)) close()
       continue
     }
+    // "{start} Lyrics" on one line: marker first, then the lyrics.
+    const inline = /^\{\s*start\s*\}\s*(.+)$/i.exec(line)
+    if (inline) {
+      current.lines.push({ kind: 'start' })
+      current.lines.push({ kind: 'lyrics', chunks: parseLyrics(inline[1]) })
+      continue
+    }
     const out: Line = line === '' ? { kind: 'empty' } : { kind: 'lyrics', chunks: parseLyrics(raw.trimEnd()) }
     current.lines.push(out)
   }

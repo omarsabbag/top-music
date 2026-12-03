@@ -203,7 +203,7 @@
   <button class="btn-primary" onclick={save}>Save song</button>
 </div>
 
-<ConfirmDiscard open={askDiscard} onKeep={() => (askDiscard = false)} onDiscard={() => navigate({ name: 'library' }, true)} />
+<ConfirmDiscard open={askDiscard} onKeep={() => (askDiscard = false)} onDiscard={() => navigate({ name: 'library' }, true)} onSave={() => { askDiscard = false; void save() }} />
 
 <style>
   .screen-header .fav { color: var(--text-2); }
@@ -213,8 +213,9 @@
   .grid .field + .field { border-left: 1px solid var(--line); }
   .grid input { width: 100%; }
   .hint { margin: 8px 4px 16px; }
-  .tools { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
-  .tools .segmented { flex: 1; }
+  .tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+  .tools .segmented { flex: 1 1 100%; }
+  .tools .btn-secondary { flex: 1; }
   .body {
     width: 100%;
     min-height: 50vh;

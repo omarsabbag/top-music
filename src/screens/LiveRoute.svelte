@@ -43,7 +43,7 @@
       hasNext={nb.next !== null}
       onPrev={() => go(nb.prev)}
       onNext={() => go(nb.next)}
-      onBack={() => navigate({ name: 'library' })}
+      onBack={() => navigate(typeof from === 'object' ? { name: 'setlist', setlistId: from.setlistId } : { name: 'library' })}
       {startAt}
       onOpenSettings={(progress) => {
         session.resume = { songId: song.id, progress }

@@ -134,4 +134,14 @@ describe('parseSong', () => {
     expect(lines.some((l) => l.kind === 'comment')).toBe(true)
     expect(lines.filter((l) => l.kind === 'start')).toHaveLength(1)
   })
+
+  test('{start} written at the beginning of a lyric line still marks the start', () => {
+    const lines = parseSong('One\n{start} Two\nThree').sections[0].lines
+    expect(lines.map((l) => l.kind)).toEqual(['lyrics', 'start', 'lyrics', 'lyrics'])
+    expect(lines[2]).toEqual({ kind: 'lyrics', chunks: [{ chord: null, text: 'Two' }] })
+  })
+
+  test('{Start} in any case is accepted', () => {
+    expect(parseSong('{Start}\nGo').sections[0].lines[0]).toEqual({ kind: 'start' })
+  })
 })

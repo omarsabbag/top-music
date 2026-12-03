@@ -9,6 +9,8 @@
   import LiveRoute from './screens/LiveRoute.svelte'
   import PedalSettings from './screens/PedalSettings.svelte'
   import SetlistEditor from './screens/SetlistEditor.svelte'
+  import SetlistView from './screens/SetlistView.svelte'
+  import { onColor } from './lib/settings/contrast'
   import Settings from './screens/Settings.svelte'
   import SkinEditor from './screens/SkinEditor.svelte'
   import Skins from './screens/Skins.svelte'
@@ -40,6 +42,13 @@
   })
 
   const route = $derived(router.route)
+
+  // Interface color drives every accent in the app (buttons, tabs, links, icons).
+  $effect(() => {
+    const c = app.settings.accentColor
+    document.documentElement.style.setProperty('--accent', c)
+    document.documentElement.style.setProperty('--on-accent', onColor(c))
+  })
 </script>
 
 <svelte:window onkeydown={onKeyDown} />
@@ -58,6 +67,8 @@
   <LiveRoute songId={route.songId} from={route.from} />
 {:else if route.name === 'songEdit'}
   {#key route.songId}<SongEditor songId={route.songId} />{/key}
+{:else if route.name === 'setlist'}
+  {#key route.setlistId}<SetlistView setlistId={route.setlistId} />{/key}
 {:else if route.name === 'setlistEdit'}
   {#key route.setlistId}<SetlistEditor setlistId={route.setlistId} />{/key}
 {:else if route.name === 'settings'}

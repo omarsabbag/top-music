@@ -125,7 +125,7 @@
   <button class="btn-primary" onclick={save}>Save skin</button>
 </div>
 
-<ConfirmDiscard open={askDiscard} onKeep={() => (askDiscard = false)} onDiscard={() => navigate({ name: 'skins' }, true)} />
+<ConfirmDiscard open={askDiscard} onKeep={() => (askDiscard = false)} onDiscard={() => navigate({ name: 'skins' }, true)} onSave={() => { askDiscard = false; void save() }} />
 
 <style>
   .gap { margin-top: 16px; }

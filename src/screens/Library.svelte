@@ -4,6 +4,7 @@
   import TabBar from '../components/TabBar.svelte'
   import type { Setlist, Song } from '../lib/db/types'
   import { orderedSongIds, setlistTotal, songMeta, songTitle } from '../lib/library/order'
+  import { SORT_LABELS, sortSetlists, sortSongs, type SortKey } from '../lib/library/sort'
   import { navigate } from '../lib/router.svelte'
   import type { LiveFrom } from '../lib/router'
   import { needsReminder } from '../lib/sync/actions'
@@ -15,10 +16,21 @@
   type Tab = 'setlists' | 'all' | 'favorites'
   let tab = $state<Tab>((sessionStorage.getItem('tm.tab') as Tab) || 'setlists')
   let query = $state('')
+  let searching = $state(false)
   let addOpen = $state(false)
   let fileInput: HTMLInputElement
+  let searchInput: HTMLInputElement
+
+  const SORT_KEYS = Object.keys(SORT_LABELS) as SortKey[]
+  const savedSort = localStorage.getItem('tm.sort') as SortKey
+  let sortKey = $state<SortKey>(SORT_KEYS.includes(savedSort) ? savedSort : 'title')
+  let inverted = $state(localStorage.getItem('tm.sortInv') === '1')
 
   $effect(() => sessionStorage.setItem('tm.tab', tab))
+  $effect(() => {
+    localStorage.setItem('tm.sort', sortKey)
+    localStorage.setItem('tm.sortInv', inverted ? '1' : '0')
+  })
 
   const byId = $derived(new Map(app.songs.map((s) => [s.id, s])))
   const pending = $derived(pendingIdSet(app, app.device))
@@ -30,8 +42,9 @@
   )
   const norm = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
 
-  const songsFor = (from: LiveFrom) =>
-    orderedSongIds(from, app.songs, app.setlists).map((id) => byId.get(id)!)
+  const songsFor = (from: 'all' | 'favorites') =>
+    sortSongs(orderedSongIds(from, app.songs, app.setlists).map((id) => byId.get(id)!), sortKey, inverted)
+  const setlists = $derived(sortSetlists(app.setlists, sortKey, inverted))
 
   const searchResults = $derived.by(() => {
     const q = norm(query.trim())
@@ -40,18 +53,19 @@
       const m = songMeta(s)
       return norm(m.title ?? '').includes(q) || norm(m.artist ?? '').includes(q)
     })
-    const setlists = app.setlists.filter((l) => norm(l.name).includes(q))
-    return { songs, setlists }
+    return { songs, setlists: setlists.filter((l) => norm(l.name).includes(q)) }
   })
+
+  function closeSearch() {
+    query = ''
+    searching = false
+    searchInput?.blur()
+  }
 
   function subtitle(song: Song): string {
     const m = songMeta(song)
     const parts = [m.key, m.duration ? formatDuration(m.duration) : null, !m.key && !m.duration ? m.artist : null]
     return parts.filter(Boolean).join(' · ')
-  }
-
-  function open(song: Song, from: LiveFrom) {
-    navigate({ name: 'live', songId: song.id, from })
   }
 
   async function toggleFavorite(song: Song) {
@@ -78,10 +92,9 @@
   }
 </script>
 
-{#snippet songRow(song: Song, from: LiveFrom, index: number | null)}
+{#snippet songRow(song: Song, from: LiveFrom)}
   <div class="row song">
-    {#if index !== null}<span class="num">{String(index + 1).padStart(2, '0')}</span>{/if}
-    <button class="grow open" onclick={() => open(song, from)}>
+    <button class="grow open" onclick={() => navigate({ name: 'live', songId: song.id, from })}>
       <div class="title">
         {songTitle(song)}
         {#if pending.has(song.id)}<span class="pending" title="Changed since last sync"><Icon name="sync" size={15} /></span>{/if}
@@ -97,42 +110,26 @@
   </div>
 {/snippet}
 
-{#snippet setlistBlock(list: Setlist)}
-  {@const songs = songsFor({ setlistId: list.id })}
-  <div class="setlist">
-    <div class="setlist-head">
-      <div class="grow">
-        <h2>
-          {list.name || 'Untitled setlist'}
-          {#if pending.has(list.id)}<span class="pending"><Icon name="sync" size={16} /></span>{/if}
-        </h2>
-        <div class="subtle">{setlistMeta(list)}</div>
-      </div>
-      <button class="link" onclick={() => navigate({ name: 'setlistEdit', setlistId: list.id })}>Edit</button>
-    </div>
-    {#if songs.length}
-      <div class="list">
-        {#each songs as song, i (song.id + i)}
-          <div class="row song" class:first={i === 0}>
-            <span class="num">{String(i + 1).padStart(2, '0')}</span>
-            <button class="grow open" onclick={() => open(song, { setlistId: list.id })}>
-              <div class="title">{songTitle(song)}</div>
-              <div class="meta">{subtitle(song)}</div>
-            </button>
-            <span class="go" aria-hidden="true"><Icon name={i === 0 ? 'play' : 'chevron'} size={22} /></span>
-          </div>
-        {/each}
-      </div>
-    {:else}
-      <p class="subtle empty">No songs yet. Tap Edit to add some.</p>
-    {/if}
-  </div>
+{#snippet setlistRow(list: Setlist)}
+  <button class="row setlist" onclick={() => navigate({ name: 'setlist', setlistId: list.id })}>
+    <span class="grow">
+      <span class="title">
+        {list.name || 'Untitled setlist'}
+        {#if pending.has(list.id)}<span class="pending"><Icon name="sync" size={15} /></span>{/if}
+      </span>
+      <span class="meta">{setlistMeta(list)}</span>
+    </span>
+    <span class="chev"><Icon name="chevron" size={20} /></span>
+  </button>
 {/snippet}
 
 <div class="screen">
   <div class="top">
     <span class="eyebrow">Top Music</span>
-    <button class="sync-chip" onclick={() => navigate({ name: 'settings', songId: null })} class:has={pending.size > 0}>
+    <button class="chip pedal" onclick={() => navigate({ name: 'pedal' })} aria-label="Pedal settings" title={session.pedalSeen ? 'Pedal connected' : 'Pedal'}>
+      <Icon name="pedal" size={18} /><span class="dot" class:on={session.pedalSeen}></span>
+    </button>
+    <button class="chip sync-chip" onclick={() => navigate({ name: 'settings', songId: null })} class:has={pending.size > 0}>
       <Icon name="sync" size={16} /> Sync{pending.size ? ` · ${pending.size}` : ''}
     </button>
   </div>
@@ -145,62 +142,84 @@
 
   <div class="search-row">
     <label class="search">
-      <Icon name="search" size={22} />
-      <input type="search" placeholder="Find a song or setlist" bind:value={query} />
+      <Icon name="search" size={20} />
+      <input
+        bind:this={searchInput}
+        type="search"
+        enterkeyhint="search"
+        placeholder="Find a song or setlist"
+        bind:value={query}
+        onfocus={() => (searching = true)}
+        onblur={() => (searching = query.trim() !== '')}
+        onkeydown={(e) => e.key === 'Enter' && searchInput.blur()}
+      />
+      {#if query}
+        <button class="clear" onclick={() => { query = ''; searchInput.focus() }} aria-label="Clear search"><Icon name="close" size={18} /></button>
+      {/if}
     </label>
-    <button class="add" onclick={() => (addOpen = true)} aria-label="Add"><Icon name="plus" size={28} /></button>
+    {#if searching || query}
+      <button class="close-search" onmousedown={(e) => e.preventDefault()} onclick={closeSearch}>Close</button>
+    {:else}
+      <button class="add" onclick={() => (addOpen = true)} aria-label="Add"><Icon name="plus" size={26} /></button>
+    {/if}
   </div>
 
   {#if searchResults}
     {#if searchResults.setlists.length}
       <div class="section-title">Setlists</div>
-      <div class="card">
-        {#each searchResults.setlists as list (list.id)}
-          <button class="row" onclick={() => navigate({ name: 'setlistEdit', setlistId: list.id })}>
-            <span class="grow title">{list.name}</span><Icon name="chevron" size={20} />
-          </button>
-        {/each}
+      <div class="list">
+        {#each searchResults.setlists as list (list.id)}{@render setlistRow(list)}{/each}
       </div>
     {/if}
     <div class="section-title">Songs</div>
     {#if searchResults.songs.length}
       <div class="list">
-        {#each searchResults.songs as song (song.id)}{@render songRow(song, 'all', null)}{/each}
+        {#each searchResults.songs as song (song.id)}{@render songRow(song, 'all')}{/each}
       </div>
     {:else}
       <p class="subtle">No songs match “{query}”.</p>
     {/if}
   {:else}
-    <div class="pill-tabs">
+    <div class="pill-tabs tabs">
       <button class:active={tab === 'setlists'} onclick={() => (tab = 'setlists')}>Setlists</button>
       <button class:active={tab === 'all'} onclick={() => (tab = 'all')}>All songs</button>
       <button class:active={tab === 'favorites'} onclick={() => (tab = 'favorites')}>Favorites</button>
     </div>
 
+    <div class="sort">
+      <label class="sort-by">
+        <span>Sort</span>
+        <select bind:value={sortKey} aria-label="Sort by">
+          {#each SORT_KEYS as k (k)}<option value={k}>{SORT_LABELS[k]}</option>{/each}
+        </select>
+        <Icon name="down" size={16} />
+      </label>
+      <label class="inv">
+        <input type="checkbox" bind:checked={inverted} />
+        <span>Inverted</span>
+      </label>
+    </div>
+
     {#if tab === 'setlists'}
-      {#each app.setlists as list (list.id)}
-        {@render setlistBlock(list)}
+      {#if setlists.length}
+        <div class="list">
+          {#each setlists as list (list.id)}{@render setlistRow(list)}{/each}
+        </div>
       {:else}
         <p class="subtle empty">No setlists yet.</p>
         <button class="btn-secondary" onclick={() => navigate({ name: 'setlistEdit', setlistId: 'new' })}>New setlist</button>
-      {/each}
+      {/if}
     {:else}
       {@const songs = songsFor(tab)}
       {#if songs.length}
         <div class="list">
-          {#each songs as song (song.id)}{@render songRow(song, tab, null)}{/each}
+          {#each songs as song (song.id)}{@render songRow(song, tab)}{/each}
         </div>
       {:else}
         <p class="subtle empty">{tab === 'favorites' ? 'Tap the star on a song to add it here.' : 'No songs yet. Tap + to add one.'}</p>
       {/if}
     {/if}
   {/if}
-
-  <div class="pedal-strip">
-    <Icon name="pedal" size={24} />
-    <span class="grow">{session.pedalSeen ? 'Pedal connected' : 'Pedal'}</span>
-    <span class="state" class:on={session.pedalSeen}>{session.pedalSeen ? 'Ready to play' : 'Press it to check'}</span>
-  </div>
 </div>
 
 <input bind:this={fileInput} type="file" accept={SONG_FILE_ACCEPT} multiple hidden onchange={importFiles} />
@@ -223,8 +242,9 @@
 <TabBar current="library" />
 
 <style>
-  .top { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
-  .sync-chip {
+  .top { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+  .top .eyebrow { flex: 1; min-width: 0; white-space: nowrap; }
+  .chip {
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -236,8 +256,12 @@
     color: var(--text-2);
     font-size: 14px;
     font-weight: 500;
+    white-space: nowrap;
   }
-  .sync-chip.has { color: var(--accent); }
+  .chip.has { color: var(--accent); }
+  .chip.pedal { padding: 0 10px; gap: 5px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-2); opacity: 0.5; }
+  .dot.on { background: var(--accent); opacity: 1; }
   .reminder {
     display: flex;
     align-items: center;
@@ -251,22 +275,27 @@
     font-size: 14px;
     text-align: left;
   }
-  .search-row { display: flex; gap: 12px; align-items: center; margin-top: 8px; }
+  .search-row { display: flex; gap: 10px; align-items: center; margin-top: 8px; }
   .search {
     flex: 1;
+    min-width: 0;
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 0 14px;
-    height: 52px;
+    gap: 8px;
+    padding: 0 6px 0 14px;
+    height: 48px;
     border-radius: var(--radius);
     background: var(--card);
     color: var(--text-2);
   }
-  .search input { flex: 1; min-width: 0; background: none; border: 0; outline: none; font-size: 17px; }
+  .search input { flex: 1; min-width: 0; width: 100%; background: none; border: 0; outline: none; font-size: 17px; }
+  .search input::-webkit-search-cancel-button { display: none; }
+  .clear { min-width: 36px; min-height: 36px; display: grid; place-items: center; color: var(--text-2); }
+  .close-search { color: var(--accent); font-size: 16px; min-width: 0; padding: 0 2px; flex: none; }
   .add {
-    width: 56px;
-    height: 56px;
+    width: 48px;
+    height: 48px;
+    min-width: 48px;
     border-radius: 50%;
     background: var(--accent);
     color: var(--on-accent);
@@ -274,34 +303,41 @@
     place-items: center;
     flex: none;
   }
-  .setlist { margin-bottom: 28px; }
-  .setlist-head { display: flex; align-items: flex-end; gap: 12px; margin-bottom: 10px; }
-  .setlist-head .grow { flex: 1; min-width: 0; }
-  h2 { margin: 0 0 4px; font-size: 26px; font-weight: 600; }
-  .link { color: var(--accent); font-size: 17px; min-width: 0; }
-  .list { display: flex; flex-direction: column; gap: 2px; }
-  .song { padding: 6px 4px 6px 12px; border-radius: var(--radius); }
-  .song.first { background: var(--card); }
-  .song.first .num, .song.first .go { color: var(--accent); }
-  .num { color: var(--text-2); font-size: 15px; width: 26px; font-variant-numeric: tabular-nums; }
+  .tabs { margin: 16px 0 8px; }
+  .sort {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 4px 2px 12px;
+    margin-bottom: 4px;
+    border-bottom: 1px solid var(--line);
+    font-size: 14px;
+  }
+  .sort-by { display: flex; align-items: center; gap: 6px; color: var(--text-2); }
+  .sort-by select {
+    appearance: none;
+    background: none;
+    border: 0;
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 500;
+    padding: 6px 0;
+  }
+  .inv { display: flex; align-items: center; gap: 6px; color: var(--text-2); min-height: 32px; }
+  .inv input { width: 18px; height: 18px; accent-color: var(--accent); margin: 0; }
+  .list { display: flex; flex-direction: column; }
+  .list > :global(.row + .row) { border-top: 1px solid var(--line); }
+  .song { padding: 6px 0 6px 4px; }
+  .setlist { padding: 10px 4px; }
+  .setlist .grow { display: flex; flex-direction: column; }
+  .setlist .title { font-size: 19px; font-weight: 600; }
+  .chev { color: var(--text-2); display: grid; place-items: center; }
   .open { text-align: left; min-width: 0; padding: 4px 0; }
-  .go { color: var(--text-2); display: grid; place-items: center; width: 40px; }
   .icon-btn { color: var(--text-2); display: grid; place-items: center; }
   .icon-btn.fav { color: var(--accent); }
   .pending { color: var(--accent); display: inline-flex; vertical-align: middle; margin-left: 6px; }
   .empty { margin: 8px 0 16px; }
-  .pedal-strip {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-top: 32px;
-    padding: 14px 16px;
-    border-radius: var(--radius);
-    background: var(--card);
-    color: var(--text-2);
-  }
-  .pedal-strip .grow { flex: 1; color: var(--text); font-weight: 500; }
-  .pedal-strip .state.on { color: var(--accent); }
   .sheet-menu { margin-bottom: 8px; background: var(--card-2); }
   .cancel { width: 100%; min-height: 52px; }
 </style>

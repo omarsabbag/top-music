@@ -91,13 +91,20 @@
     </div>
   {/if}
 
-  {#if tab === 'song' && song}
-    <h2>{songTitle(song)}</h2>
-    <p class="subtle">Changes stay with this song. Other songs won't change.</p>
-  {:else}
-    <h2>Start with your sound</h2>
-    <p class="subtle">Every new song starts here. Existing songs stay unchanged.</p>
-  {/if}
+  <div class="scope" class:song={tab === 'song' && song}>
+    <Icon name={tab === 'song' && song ? 'edit' : 'layers'} size={20} />
+    {#if tab === 'song' && song}
+      <div>
+        <div class="scope-title">Editing this song only</div>
+        <div class="scope-sub">“{songTitle(song)}” — other songs won't change.</div>
+      </div>
+    {:else}
+      <div>
+        <div class="scope-title">Editing the Default profile</div>
+        <div class="scope-sub">Every new song starts with these. Existing songs stay unchanged.</div>
+      </div>
+    {/if}
+  </div>
 
   {#if skin && overridden.length}
     <p class="skin-note">
@@ -154,7 +161,24 @@
 
 <style>
   .segmented { margin-bottom: 20px; }
-  h2 { margin: 0 0 4px; font-size: 20px; font-weight: 600; }
+  .scope {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--text-2);
+  }
+  .scope.song {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 14%, var(--bg));
+    color: var(--accent);
+  }
+  .scope-title { font-weight: 700; font-size: 16px; color: var(--text); }
+  .scope.song .scope-title { color: var(--accent); }
+  .scope-sub { font-size: 13px; color: var(--text-2); margin-top: 2px; }
   .preview { margin: 16px 0; }
   .card > .cell + .cell { border-top: 1px solid var(--line); }
   .gap { margin-top: 16px; }

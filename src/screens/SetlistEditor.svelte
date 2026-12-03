@@ -27,7 +27,11 @@
   const dirty = $derived(name !== initial.name || songIds.join() !== initial.ids)
   function leave() {
     if (dirty) askDiscard = true
-    else navigate({ name: 'library' })
+    else back()
+  }
+  // Back to the setlist screen when editing an existing one.
+  function back() {
+    navigate(existing ? { name: 'setlist', setlistId: existing.id } : { name: 'library' }, true)
   }
 
   const byId = $derived(new Map(app.songs.map((s) => [s.id, s])))
@@ -79,12 +83,13 @@
       id: existing?.id ?? newId(),
       name: name.trim() || 'Untitled setlist',
       songIds,
+      createdAt: existing?.createdAt ?? Date.now(),
       updatedAt: 0,
       deletedAt: null,
     }
     await mutate((s) => s.saveSetlist(list))
     toast('Setlist saved')
-    navigate({ name: 'library' }, true)
+    navigate({ name: 'setlist', setlistId: list.id }, true)
   }
 
   async function remove() {
@@ -160,7 +165,7 @@
   <button class="btn-primary" onclick={save}>Save setlist</button>
 </div>
 
-<ConfirmDiscard open={askDiscard} onKeep={() => (askDiscard = false)} onDiscard={() => navigate({ name: 'library' }, true)} />
+<ConfirmDiscard open={askDiscard} onKeep={() => (askDiscard = false)} onDiscard={back} onSave={() => { askDiscard = false; void save() }} />
 
 <Sheet open={picking} onClose={() => (picking = false)}>
   <div class="picker">

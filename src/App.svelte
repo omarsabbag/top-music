@@ -1,93 +1,66 @@
 <script lang="ts">
+  import { onMount } from 'svelte'
+  import { actionForKey } from './lib/input/keys'
   import { navigate, router } from './lib/router.svelte'
-  import { SAMPLE_SONG_BODY } from './lib/sample/songs'
-  import { DEFAULT_ACCENT, DEFAULT_PROFILE, type DisplaySettings } from './lib/settings/types'
+  import { app, db, initApp, session } from './lib/state.svelte'
   import Debug from './screens/Debug.svelte'
-  import Live from './screens/Live.svelte'
+  import Library from './screens/Library.svelte'
+  import LiveRoute from './screens/LiveRoute.svelte'
+  import SongEditor from './screens/SongEditor.svelte'
 
-  // Prototype wiring (Task 6): sample song only, settings kept in memory.
-  let sampleSettings = $state<DisplaySettings>({ ...DEFAULT_PROFILE })
   let isDebug = $state(location.hash === '#/debug')
-  addEventListener('hashchange', () => (isDebug = location.hash === '#/debug'))
+
+  onMount(() => {
+    void initApp()
+    const onHash = () => (isDebug = location.hash === '#/debug')
+    addEventListener('hashchange', onHash)
+    return () => removeEventListener('hashchange', onHash)
+  })
+
+  // Any mapped pedal key, on any screen, proves the pedal is connected.
+  function onKeyDown(e: KeyboardEvent) {
+    if (app.ready && actionForKey(app.settings.keyMap, e.key)) {
+      const t = e.target as HTMLElement | null
+      if (!t || !/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) session.pedalSeen = true
+    }
+  }
+
+  // Persist "wake hint shown" once the show screen sets it.
+  $effect(() => {
+    if (app.ready && session.wakeHintShown && !app.device.wakeHintShown) {
+      void db().saveDeviceState({ ...app.device, wakeHintShown: true })
+      app.device.wakeHintShown = true
+    }
+  })
+
+  const route = $derived(router.route)
 </script>
+
+<svelte:window onkeydown={onKeyDown} />
 
 {#if isDebug}
   <Debug />
-{:else if router.route.name === 'live'}
-  <Live
-    body={SAMPLE_SONG_BODY}
-    settings={sampleSettings}
-    accent={DEFAULT_ACCENT}
-    title="After the glow"
-    hasPrev={false}
-    hasNext={false}
-    onPrev={() => {}}
-    onNext={() => {}}
-    onBack={() => navigate({ name: 'library' })}
-    onOpenSettings={() => {}}
-    onFontSize={(pt) => (sampleSettings = { ...sampleSettings, fontSize: pt })}
-  />
+{:else if app.error}
+  <div class="screen">
+    <h1>Storage unavailable</h1>
+    <p class="subtle">{app.error}</p>
+    <p class="subtle">Private browsing can block saving. Open the app from the Home Screen.</p>
+  </div>
+{:else if !app.ready}
+  <div class="screen"></div>
+{:else if route.name === 'live'}
+  <LiveRoute songId={route.songId} from={route.from} />
+{:else if route.name === 'songEdit'}
+  {#key route.songId}<SongEditor songId={route.songId} />{/key}
+{:else if route.name === 'library'}
+  <Library />
 {:else}
-  <main class="placeholder">
-    <h1>Top Music</h1>
-    <button class="primary" onclick={() => navigate({ name: 'live', songId: 'sample', from: 'all' })}>
-      Open sample song
-    </button>
-    <label class="dimtest">
-      Brightness test: {sampleSettings.brightness}%
-      <input
-        type="range"
-        min="10"
-        max="100"
-        value={sampleSettings.brightness}
-        oninput={(e) => (sampleSettings = { ...sampleSettings, brightness: Number(e.currentTarget.value) })}
-      />
-    </label>
-    <p class="hint">Preview: this screen dims like the show screen will.</p>
-    <a class="hint" href="#/debug">Display diagnostics</a>
-  </main>
-  {#if sampleSettings.brightness < 100}
-    <div class="dim" style:opacity={(100 - sampleSettings.brightness) / 100}></div>
-  {/if}
+  <div class="screen">
+    <p class="subtle">Coming in the next step.</p>
+    <button class="btn-secondary" onclick={() => navigate({ name: 'library' })}>Back to library</button>
+  </div>
 {/if}
 
-<style>
-  .placeholder {
-    padding: calc(var(--safe-top) + 24px) 24px;
-    display: flex;
-    flex-direction: column;
-    gap: 24px;
-  }
-  h1 {
-    color: var(--accent);
-    font-size: 15px;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    margin: 0;
-  }
-  .primary {
-    background: var(--accent);
-    color: var(--on-accent);
-    font-weight: 600;
-    font-size: 17px;
-    border-radius: 999px;
-    padding: 14px 24px;
-  }
-  .hint {
-    margin: 0;
-    color: var(--text-2);
-    font-size: 14px;
-  }
-  .dim {
-    position: fixed;
-    inset: 0;
-    background: #000;
-    pointer-events: none;
-  }
-  .dimtest {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    color: var(--text-2);
-  }
-</style>
+{#if session.toast}
+  <div class="toast" role="status">{session.toast}</div>
+{/if}

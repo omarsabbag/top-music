@@ -1,0 +1,47 @@
+import { parseSong } from '../chordpro/parse'
+import { setMeta } from '../chordpro/meta'
+import type { Song } from '../db/types'
+import { songTitle } from '../library/order'
+
+export const SONG_FILE_ACCEPT = '.txt,.cho,.chopro,.chordpro,.pro,text/plain'
+
+export type ShareResult = 'shared' | 'downloaded' | 'cancelled'
+
+/** Reads song files into ChordPro bodies, adding {title} from the file name when missing. */
+export async function readSongFiles(files: File[]): Promise<string[]> {
+  const out: string[] = []
+  for (const file of files) {
+    const text = (await file.text()).replace(/^﻿/, '')
+    const name = file.name.replace(/\.[^.]+$/, '').trim()
+    out.push(parseSong(text).meta.title ? text : setMeta(text, 'title', name || 'Untitled'))
+  }
+  return out
+}
+
+/** Offers a file through the iOS share sheet, falling back to a download. */
+export async function shareOrDownload(file: File): Promise<ShareResult> {
+  const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean }
+  if (nav.canShare?.({ files: [file] })) {
+    try {
+      await nav.share({ files: [file] })
+      return 'shared'
+    } catch (e) {
+      if ((e as DOMException)?.name === 'AbortError') return 'cancelled'
+      // Fall through to download on other share failures.
+    }
+  }
+  const url = URL.createObjectURL(file)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = file.name
+  document.body.append(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 10_000)
+  return 'downloaded'
+}
+
+export function exportSongFile(song: Song): Promise<ShareResult> {
+  const safe = songTitle(song).replace(/[\\/:*?"<>|]+/g, '-').trim() || 'song'
+  return shareOrDownload(new File([song.body], `${safe}.cho`, { type: 'text/plain' }))
+}

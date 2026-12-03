@@ -75,8 +75,13 @@
 
   function commitDuration(key: 'duration' | 'x_scroll_duration', text: string) {
     const t = text.trim()
+    const sec = parseDuration(t)
     if (t === '') setField(key, '')
-    else if (parseDuration(t) !== null) setField(key, t)
+    else if (sec !== null) {
+      setField(key, formatDuration(sec))
+      if (key === 'duration') durationText = formatDuration(sec)
+      else scrollText = formatDuration(sec)
+    }
   }
 
   async function paste() {
@@ -106,7 +111,7 @@
   }
 
   async function save() {
-    if (durationError || scrollError) return toast('Fix the time fields (m:ss)')
+    if (durationError || scrollError) return toast('Check the time fields — type 412 for 4:12')
     // iOS does not blur a field when a button is tapped: commit typed times here too.
     commitDuration('duration', durationText)
     commitDuration('x_scroll_duration', scrollText)
@@ -162,12 +167,12 @@
       <div class="field">
         <label for="f-dur">Duration</label>
         <input id="f-dur" inputmode="numeric" bind:value={durationText} onblur={() => commitDuration('duration', durationText)} placeholder="4:12" />
-        {#if durationError}<span class="error">Use m:ss</span>{/if}
+        {#if durationError}<span class="error">e.g. 412 = 4:12</span>{/if}
       </div>
       <div class="field">
         <label for="f-scroll">Scroll time</label>
         <input id="f-scroll" inputmode="numeric" bind:value={scrollText} onblur={() => commitDuration('x_scroll_duration', scrollText)} placeholder={durationText || '3:30'} />
-        {#if scrollError}<span class="error">Use m:ss</span>{/if}
+        {#if scrollError}<span class="error">e.g. 330 = 3:30</span>{/if}
       </div>
     </div>
   </div>

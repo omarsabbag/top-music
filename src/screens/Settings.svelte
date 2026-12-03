@@ -56,7 +56,7 @@
     if (!song) return
     if (scrollError) return toast('Scroll time must be m:ss')
     const t = scrollText.trim()
-    const body = setMeta(song.body, 'x_scroll_duration', t === '' ? null : t)
+    const body = setMeta(song.body, 'x_scroll_duration', t === '' ? null : formatDuration(parseDuration(t)!))
     await mutate((s) => s.saveSong({ ...song, settings: songDraft, body }))
     toast('Song settings saved')
   }

@@ -94,7 +94,7 @@ export async function openStore(dbName = 'top-music', now: () => number = Date.n
   }
   const kv = async <T>(key: string, fallback: () => T): Promise<T> => ((await db.get('kv', key)) as T) ?? fallback()
 
-  return {
+  const store: Store = {
     listSongs: () => list<Song>('songs'),
     getSong: async (id) => live(await db.get('songs', id)),
     async createSong(body) {
@@ -139,8 +139,8 @@ export async function openStore(dbName = 'top-music', now: () => number = Date.n
         songs: await db.getAll('songs'),
         setlists: await db.getAll('setlists'),
         skins: await db.getAll('skins'),
-        defaultProfile: await this.getProfile(),
-        appSettings: await this.getAppSettings(),
+        defaultProfile: await store.getProfile(),
+        appSettings: await store.getAppSettings(),
       }
     },
     async replaceAll(data) {
@@ -154,4 +154,5 @@ export async function openStore(dbName = 'top-music', now: () => number = Date.n
       await tx.done
     },
   }
+  return store
 }

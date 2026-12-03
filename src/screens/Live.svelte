@@ -297,6 +297,12 @@
     -webkit-user-select: none;
     -webkit-touch-callout: none;
   }
+  @media (display-mode: standalone) {
+    .live {
+      bottom: auto;
+      height: min(100lvh, calc(100% + env(safe-area-inset-top, 0px)));
+    }
+  }
   .bar {
     flex: none;
     display: flex;

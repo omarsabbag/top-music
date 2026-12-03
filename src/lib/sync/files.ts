@@ -2,6 +2,7 @@ import { parseSong } from '../chordpro/parse'
 import { setMeta } from '../chordpro/meta'
 import type { Song } from '../db/types'
 import { songTitle } from '../library/order'
+import { BACKUP_FILE_NAME, BackupError, type BackupFile } from './backup'
 
 export const SONG_FILE_ACCEPT = '.txt,.cho,.chopro,.chordpro,.pro,text/plain'
 
@@ -44,4 +45,16 @@ export async function shareOrDownload(file: File): Promise<ShareResult> {
 export function exportSongFile(song: Song): Promise<ShareResult> {
   const safe = songTitle(song).replace(/[\\/:*?"<>|]+/g, '-').trim() || 'song'
   return shareOrDownload(new File([song.body], `${safe}.cho`, { type: 'text/plain' }))
+}
+
+export async function readJsonFile(file: File): Promise<unknown> {
+  try {
+    return JSON.parse((await file.text()).replace(/^﻿/, ''))
+  } catch {
+    throw new BackupError('This file is not a valid backup (not JSON)')
+  }
+}
+
+export function exportBackupFile(file: BackupFile): Promise<ShareResult> {
+  return shareOrDownload(new File([JSON.stringify(file)], BACKUP_FILE_NAME, { type: 'application/json' }))
 }

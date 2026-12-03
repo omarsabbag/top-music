@@ -23,7 +23,7 @@ describe('first open', () => {
     expect(app.accentColor).toBe('#D4F55A')
     expect(app.activeSkinId).toBeNull()
     expect(app.keyMap).toEqual(DEFAULT_KEYMAP)
-    expect(await store.getDeviceState()).toEqual({ syncedVersions: {}, lastExportAt: null, wakeHintShown: false })
+    expect(await store.getDeviceState()).toEqual({ syncedVersions: { 'sample-after-the-glow': 0 }, lastExportAt: null, wakeHintShown: false })
   })
 
   test('reopening does not seed again', async () => {
@@ -132,5 +132,20 @@ describe('reactive proxies from the UI', () => {
     await store.saveAppSettings({ ...app, keyMap: new Proxy({ ...app.keyMap }, {}) })
     await store.saveDeviceState(new Proxy({ syncedVersions: {}, lastExportAt: null, wakeHintShown: true }, {}))
     expect((await store.getDeviceState()).wakeHintShown).toBe(true)
+  })
+})
+
+describe('sample song across devices', () => {
+  test('two fresh devices seed the same sample, so a backup merge does not duplicate it', async () => {
+    const { mergeBackup, buildBackup } = await import('../../src/lib/sync/backup')
+    const a = await openStore(`devA-${n++}`, () => 1000)
+    const b = await openStore(`devB-${n++}`, () => 5000)
+    const { merged } = mergeBackup(await b.exportAll(), buildBackup(await a.exportAll(), 1))
+    expect(merged.songs.filter((s) => s.deletedAt === null)).toHaveLength(1)
+  })
+
+  test('the seeded sample is not pending on a fresh device', async () => {
+    const { pendingCount } = await import('../../src/lib/sync/backup')
+    expect(pendingCount(await store.exportAll(), await store.getDeviceState())).toBe(0)
   })
 })

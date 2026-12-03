@@ -6,6 +6,8 @@
   import { orderedSongIds, setlistTotal, songMeta, songTitle } from '../lib/library/order'
   import { navigate } from '../lib/router.svelte'
   import type { LiveFrom } from '../lib/router'
+  import { needsReminder } from '../lib/sync/actions'
+  import { pendingIdSet } from '../lib/sync/backup'
   import { readSongFiles, SONG_FILE_ACCEPT } from '../lib/sync/files'
   import { app, mutate, session, toast } from '../lib/state.svelte'
   import { formatDuration } from '../lib/time/duration'
@@ -19,8 +21,13 @@
   $effect(() => sessionStorage.setItem('tm.tab', tab))
 
   const byId = $derived(new Map(app.songs.map((s) => [s.id, s])))
-  // Filled by the sync step (Task 11).
-  const pending = $derived(new Set<string>())
+  const pending = $derived(pendingIdSet(app, app.device))
+  const remind = $derived(
+    needsReminder(
+      [...app.songs, ...app.setlists, ...app.skins].filter((r) => pending.has(r.id)).map((r) => r.updatedAt),
+      app.device.lastExportAt,
+    ),
+  )
   const norm = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
 
   const songsFor = (from: LiveFrom) =>
@@ -130,6 +137,12 @@
     </button>
   </div>
 
+  {#if remind}
+    <button class="reminder" onclick={() => navigate({ name: 'settings', songId: null })}>
+      <Icon name="sync" size={18} /> Not synced for over 2 weeks — tap to back up to iCloud.
+    </button>
+  {/if}
+
   <div class="search-row">
     <label class="search">
       <Icon name="search" size={22} />
@@ -225,6 +238,19 @@
     font-weight: 500;
   }
   .sync-chip.has { color: var(--accent); }
+  .reminder {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    margin-top: 8px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--accent) 15%, transparent);
+    color: var(--accent);
+    font-size: 14px;
+    text-align: left;
+  }
   .search-row { display: flex; gap: 12px; align-items: center; margin-top: 8px; }
   .search {
     flex: 1;

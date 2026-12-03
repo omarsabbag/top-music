@@ -51,6 +51,9 @@ const defaultAppSettings = (): AppSettings => ({
 })
 const defaultDevice = (): DeviceState => ({ syncedVersions: {}, lastExportAt: null, wakeHintShown: false })
 
+/** Fixed id and version so every device seeds the identical sample and sync never duplicates it. */
+export const SAMPLE_SONG_ID = 'sample-after-the-glow'
+
 export async function openStore(dbName = 'top-music', now: () => number = Date.now): Promise<Store> {
   const db: IDBPDatabase<TopMusicDB> = await openDB<TopMusicDB>(dbName, 1, {
     upgrade(d) {
@@ -62,18 +65,17 @@ export async function openStore(dbName = 'top-music', now: () => number = Date.n
   })
 
   if (!(await db.get('kv', 'seeded'))) {
-    const t = now()
     const tx = db.transaction(['songs', 'kv'], 'readwrite')
     await tx.objectStore('kv').put({ settings: structuredClone(DEFAULT_PROFILE), updatedAt: 0 } satisfies ProfileRecord, 'profile')
     await tx.objectStore('kv').put(defaultAppSettings(), 'app')
-    await tx.objectStore('kv').put(defaultDevice(), 'device')
+    await tx.objectStore('kv').put({ ...defaultDevice(), syncedVersions: { [SAMPLE_SONG_ID]: 0 } }, 'device')
     await tx.objectStore('songs').put({
-      id: newId(),
+      id: SAMPLE_SONG_ID,
       body: SAMPLE_SONG_BODY,
       settings: structuredClone(DEFAULT_PROFILE),
       favorite: false,
-      createdAt: t,
-      updatedAt: t,
+      createdAt: 0,
+      updatedAt: 0,
       deletedAt: null,
     })
     await tx.objectStore('kv').put(true, 'seeded')

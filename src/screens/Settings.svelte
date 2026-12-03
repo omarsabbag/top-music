@@ -3,8 +3,8 @@
   import FieldControl from '../components/FieldControl.svelte'
   import Icon from '../components/Icon.svelte'
   import SettingsPreview from '../components/SettingsPreview.svelte'
+  import SyncPanel from '../components/SyncPanel.svelte'
   import TabBar from '../components/TabBar.svelte'
-  import type { Snippet } from 'svelte'
   import { setMeta } from '../lib/chordpro/meta'
   import { parseSong } from '../lib/chordpro/parse'
   import { songTitle } from '../lib/library/order'
@@ -16,7 +16,7 @@
   import { activeSkin, app, mutate, toast } from '../lib/state.svelte'
   import { formatDuration, parseDuration } from '../lib/time/duration'
 
-  let { songId, syncSection }: { songId: string | null; syncSection?: Snippet } = $props()
+  let { songId }: { songId: string | null } = $props()
 
   const song = $derived(songId ? app.songs.find((s) => s.id === songId) : undefined)
   // svelte-ignore state_referenced_locally
@@ -142,7 +142,7 @@
         <span class="grow">Touch & pedal controls</span><Icon name="chevron" size={20} />
       </button>
     </div>
-    {#if syncSection}{@render syncSection()}{/if}
+    <SyncPanel />
   {/if}
 </div>
 

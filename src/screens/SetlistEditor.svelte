@@ -40,13 +40,6 @@
   const candidates = $derived(allSongs.filter((s) => norm(songTitle(s)).includes(norm(query.trim()))))
   const total = $derived(setlistTotal(songIds, app.songs))
 
-  function move(i: number, delta: number) {
-    const j = i + delta
-    if (j < 0 || j >= songIds.length) return
-    const next = [...songIds]
-    ;[next[i], next[j]] = [next[j], next[i]]
-    songIds = next
-  }
 
   function toggleSong(id: string) {
     songIds = songIds.includes(id) ? songIds.filter((x) => x !== id) : [...songIds, id]
@@ -136,8 +129,6 @@
             <div class="title">{song ? songTitle(song) : 'Missing song'}</div>
             {#if song}<div class="meta">{[songMeta(song).key, songMeta(song).duration ? formatDuration(songMeta(song).duration!) : null].filter(Boolean).join(' · ')}</div>{/if}
           </div>
-          <button onclick={() => move(i, -1)} disabled={i === 0} aria-label="Move up"><Icon name="up" size={20} /></button>
-          <button onclick={() => move(i, 1)} disabled={i === songIds.length - 1} aria-label="Move down"><Icon name="down" size={20} /></button>
           <button onclick={() => toggleSong(id)} aria-label="Remove from setlist"><Icon name="close" size={20} /></button>
         </div>
       {/each}

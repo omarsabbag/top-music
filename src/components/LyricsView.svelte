@@ -9,7 +9,8 @@
     settings,
     accent,
     states = [],
-  }: { song: ParsedSong; settings: DisplaySettings; accent: string; states?: SectionState[] } = $props()
+    pad = 24,
+  }: { song: ParsedSong; settings: DisplaySettings; accent: string; states?: SectionState[]; pad?: number } = $props()
 
   /** Splits a chunk so the chord sits on the first word and the rest can wrap freely. */
   function split(chunk: Chunk): { head: string; tail: string } {
@@ -27,6 +28,7 @@
   style:--lyric-color={settings.textColor}
   style:--chord-color={settings.chordColor}
   style:--accent={accent}
+  style:--pad="{pad}px"
   style:font-family={FONT_STACKS[settings.fontFamily]}
 >
   {#each song.sections as section, i (i)}
@@ -63,16 +65,17 @@
     color: var(--lyric-color);
     font-size: var(--lyric-size);
     line-height: 1.25;
-    padding: 0 24px;
+    padding: 0 var(--pad);
     max-width: 820px;
     margin: 0 auto;
   }
   .section {
-    margin: 0 -24px;
-    padding: 0.35em 24px;
+    margin: 0 calc(-1 * var(--pad));
+    padding: 0.35em var(--pad);
     transition: opacity 0.4s, box-shadow 0.4s;
   }
   .section.labeled { margin-top: 0.9em; }
+  .section:first-child { margin-top: 0; }
   .section.past { opacity: 0.45; }
   .section.current.labeled { box-shadow: inset 4px 0 0 var(--accent); }
   .label {
@@ -128,10 +131,10 @@
   }
   .start svg {
     position: absolute;
-    left: -22px;
-    top: calc(0.625em - 9px);
-    width: 18px;
-    height: 18px;
+    left: calc(-1 * var(--pad) + 1px);
+    top: calc(0.625em - min(9px, (var(--pad) - 2px) / 2));
+    width: min(18px, calc(var(--pad) - 2px));
+    height: min(18px, calc(var(--pad) - 2px));
     fill: var(--start-arrow, #ff8a00);
   }
   .empty { height: 0.6em; }

@@ -7,6 +7,8 @@
   import { classifyGesture } from '../lib/input/gesture'
   import { actionForKey, DEFAULT_KEYMAP, type KeyMap } from '../lib/input/keys'
   import { ScrollEngine } from '../lib/scroll/engine'
+  import { scrollGeometry } from '../lib/scroll/geometry'
+  import type { Skin } from '../lib/settings/types'
   import { sectionStates, type SectionState } from '../lib/scroll/sections'
   import { effectiveScrollSeconds } from '../lib/settings/resolve'
   import { FONT_SIZE_MAX, FONT_SIZE_MIN, type DisplaySettings } from '../lib/settings/types'
@@ -24,6 +26,10 @@
     onNext,
     onBack,
     onOpenSettings,
+    onEdit,
+    skins = [],
+    activeSkinId = null,
+    onSelectSkin,
     onFontSize,
     startAt = 0,
   }: {
@@ -38,12 +44,14 @@
     onNext: () => void
     onBack: () => void
     onOpenSettings: (progress: number) => void
+    onEdit: (progress: number) => void
+    skins?: Skin[]
+    activeSkinId?: string | null
+    onSelectSkin: (id: string | null) => void
     onFontSize: (pt: number) => void
     /** Progress fraction to resume at (0 = the {start} marker). */
     startAt?: number
   } = $props()
-
-  const READING_LINE = 1 / 3
 
   const song = $derived(parseSong(body))
   const engine = new ScrollEngine()
@@ -51,6 +59,7 @@
   let playing = $state(false)
   let ended = $state(false)
   let atStart = $state(true)
+  let fits = $state(false)
   let fullscreen = $state(false)
   let flash = $state<'pause' | 'play' | null>(null)
   let states = $state<SectionState[]>([])
@@ -61,14 +70,16 @@
   let progressFill: HTMLDivElement
 
   let resumed = false
-  let readingY = 0
+  let startY = 0
   let startTop = 0
+  let skinMenu = $state(false)
   let sectionTops: number[] = []
 
   function sync() {
     playing = engine.playing
     ended = !engine.playing && engine.distance > 0 && engine.offset >= engine.distance
     atStart = engine.offset === 0
+    fits = engine.distance === 0
   }
   engine.onChange = sync
 
@@ -78,14 +89,21 @@
 
   function measure() {
     if (!viewport || !content) return
-    readingY = viewport.clientHeight * READING_LINE
     const base = content.getBoundingClientRect().top
     const start = content.querySelector<HTMLElement>('[data-start]')
-    startTop = start ? start.getBoundingClientRect().top - base : 0
+    // If {start} opens a section, start at the section so its label (VERSE, CHORUS) stays visible.
+    const sec = start?.closest<HTMLElement>('[data-section]')
+    const anchor = sec && sec.querySelector('.line, .note, [data-start]') === start ? sec : start
+    startTop = anchor ? anchor.getBoundingClientRect().top - base : 0
     sectionTops = [...content.querySelectorAll<HTMLElement>('[data-section]')].map(
       (el) => el.getBoundingClientRect().top - base,
     )
-    engine.setDistance(content.scrollHeight - startTop)
+    // End where the last lyric or note ends (ignores trailing blank lines and padding).
+    const visible = content.querySelectorAll<HTMLElement>('.line, .note')
+    const lastBottom = visible.length ? visible[visible.length - 1].getBoundingClientRect().bottom - base + 4 : content.scrollHeight
+    const g = scrollGeometry(lastBottom, viewport.clientHeight, startTop)
+    startY = g.startY
+    engine.setDistance(g.distance)
     if (!resumed && engine.distance > 0) {
       resumed = true
       // svelte-ignore state_referenced_locally
@@ -97,10 +115,10 @@
 
   function render() {
     if (!content) return
-    const y = readingY - startTop - engine.offset
+    const y = startY - engine.offset
     content.style.transform = `translate3d(0, ${y}px, 0)`
     progressFill.style.transform = `scaleX(${engine.distance > 0 ? engine.progress : 0})`
-    const next = sectionStates(sectionTops, startTop + engine.offset + 1)
+    const next = sectionStates(sectionTops, -startY + engine.offset + 1)
     if (next.join() !== states.join()) states = next
   }
 
@@ -235,7 +253,8 @@
     <header class="bar top" class:locked>
       <button class="icon" onclick={onBack} disabled={locked} aria-label="Back"><Icon name="back" /></button>
       <h1>{title}</h1>
-      <button class="icon" onclick={() => onOpenSettings(engine.progress)} disabled={locked} aria-label="Settings"><Icon name="sliders" /></button>
+      <button class="icon" onclick={() => onEdit(engine.progress)} disabled={locked} aria-label="Edit song"><Icon name="edit" /></button>
+      <button class="icon" class:on={activeSkinId !== null} onclick={() => (skinMenu = !skinMenu)} disabled={locked} aria-label="Skin" aria-expanded={skinMenu}><Icon name="layers" /></button>
       <button class="icon pedal" onclick={() => (fullscreen = true)} disabled={locked} aria-label="Fullscreen">
         <Icon name="fullscreen" />
         <span class="dot" class:on={session.pedalSeen} title={session.pedalSeen ? 'Pedal active' : 'Press pedal to check'}></span>
@@ -253,16 +272,29 @@
     role="presentation"
   >
     <div class="content" bind:this={content}>
-      <LyricsView {song} {settings} {accent} {states} />
+      <LyricsView {song} {settings} {accent} {states} pad={14} />
     </div>
 
     {#if flash}
       <div class="flash" aria-hidden="true"><Icon name={flash} size={64} /></div>
     {/if}
     {#if !playing}
-      <div class="status">{ended ? 'END' : atStart ? 'TAP TO PLAY' : 'PAUSED'}</div>
+      <div class="status">{ended ? 'END' : fits ? 'FITS ON SCREEN' : atStart ? 'TAP TO PLAY' : 'PAUSED'}</div>
     {/if}
   </div>
+
+  {#if skinMenu && !fullscreen && !locked}
+    <div class="menu-backdrop" onclick={() => (skinMenu = false)} role="presentation"></div>
+    <div class="skin-menu" role="menu">
+      <div class="menu-title">Skin</div>
+      {#each [{ id: null, name: 'None' }, ...skins] as s (s.id ?? 'none')}
+        <button role="menuitemradio" aria-checked={activeSkinId === s.id} class:on={activeSkinId === s.id} onclick={() => { skinMenu = false; onSelectSkin(s.id) }}>
+          <span class="grow">{s.name || 'Untitled skin'}</span>
+          {#if activeSkinId === s.id}<Icon name="check" size={18} />{/if}
+        </button>
+      {/each}
+    </div>
+  {/if}
 
   {#if fullscreen}
     <button class="icon exit" class:locked onclick={() => (fullscreen = false)} disabled={locked} aria-label="Exit fullscreen">
@@ -350,6 +382,37 @@
     justify-content: center;
     position: relative;
   }
+  .icon.on { color: var(--accent); }
+  .menu-backdrop { position: absolute; inset: 0; z-index: 4; }
+  .skin-menu {
+    position: absolute;
+    top: calc(var(--safe-top) + 52px);
+    right: calc(8px + var(--safe-right));
+    z-index: 5;
+    min-width: 220px;
+    max-width: calc(100% - 16px);
+    max-height: 60%;
+    overflow-y: auto;
+    padding: 6px;
+    border-radius: 14px;
+    background: var(--card-2);
+    color: var(--text);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+  }
+  .skin-menu button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 10px;
+    text-align: left;
+    font-size: 16px;
+  }
+  .skin-menu button.on { color: var(--accent); }
+  .skin-menu .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .menu-title { padding: 6px 12px 4px; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-2); }
   .pedal .dot {
     position: absolute;
     width: 8px;

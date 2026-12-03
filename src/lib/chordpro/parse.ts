@@ -49,6 +49,15 @@ export function parseSong(text: string): ParsedSong {
   const meta: SongMeta = {}
   const sections: Section[] = []
   let current: Section = { kind: 'none', label: null, lines: [] }
+  // {start} is placed right before the next lyric or note, so the arrow never points at a gap.
+  let pendingStart = false
+  const push = (line: Line) => {
+    if (pendingStart && line.kind !== 'empty') {
+      current.lines.push({ kind: 'start' })
+      pendingStart = false
+    }
+    current.lines.push(line)
+  }
 
   const close = () => {
     sections.push(current)
@@ -70,8 +79,8 @@ export function parseSong(text: string): ParsedSong {
       } else if (name === 'x_scroll_duration') {
         const v = parseDuration(value)
         if (v !== null) meta.scrollDuration = v
-      } else if (name === 'comment' || name === 'c') current.lines.push({ kind: 'comment', text: value })
-      else if (name === 'start') current.lines.push({ kind: 'start' })
+      } else if (name === 'comment' || name === 'c') push({ kind: 'comment', text: value })
+      else if (name === 'start') pendingStart = true
       else if (name in SECTION_START) {
         close()
         const kind = SECTION_START[name]
@@ -82,13 +91,14 @@ export function parseSong(text: string): ParsedSong {
     // "{start} Lyrics" on one line: marker first, then the lyrics.
     const inline = /^\{\s*start\s*\}\s*(.+)$/i.exec(line)
     if (inline) {
-      current.lines.push({ kind: 'start' })
-      current.lines.push({ kind: 'lyrics', chunks: parseLyrics(inline[1]) })
+      pendingStart = true
+      push({ kind: 'lyrics', chunks: parseLyrics(inline[1]) })
       continue
     }
     const out: Line = line === '' ? { kind: 'empty' } : { kind: 'lyrics', chunks: parseLyrics(raw.trimEnd()) }
-    current.lines.push(out)
+    push(out)
   }
+  if (pendingStart) current.lines.push({ kind: 'start' })
   close()
 
   return {

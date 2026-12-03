@@ -144,4 +144,10 @@ describe('parseSong', () => {
   test('{Start} in any case is accepted', () => {
     expect(parseSong('{Start}\nGo').sections[0].lines[0]).toEqual({ kind: 'start' })
   })
+
+  test('{start} attaches to the next lyric line, skipping blank lines and section starts', () => {
+    const sections = parseSong('Intro\n{start}\n\n{sov: Verse 1}\nLine one').sections
+    expect(sections[0].lines.map((l) => l.kind)).toEqual(['lyrics', 'empty'])
+    expect(sections[1].lines.map((l) => l.kind)).toEqual(['start', 'lyrics'])
+  })
 })

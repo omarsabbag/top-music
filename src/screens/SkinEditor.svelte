@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ConfirmDiscard from '../components/ConfirmDiscard.svelte'
   import FieldControl from '../components/FieldControl.svelte'
   import Icon from '../components/Icon.svelte'
   import SettingsPreview from '../components/SettingsPreview.svelte'
@@ -20,6 +21,14 @@
   // svelte-ignore state_referenced_locally
   let apply = $state(existing ? app.settings.activeSkinId === existing.id : true)
   let confirmDelete = $state(false)
+  let askDiscard = $state(false)
+  // svelte-ignore state_referenced_locally
+  const initial = JSON.stringify({ name, overrides, apply })
+  const dirty = $derived(JSON.stringify({ name, overrides, apply }) !== initial)
+  function leave() {
+    if (dirty) askDiscard = true
+    else navigate({ name: 'skins' })
+  }
 
   const preview = $derived(resolveSettings(app.profile, { id: '', name, overrides, updatedAt: 0, deletedAt: null }))
 
@@ -55,7 +64,7 @@
 
 <div class="screen">
   <div class="screen-header">
-    <button onclick={() => navigate({ name: 'skins' })} aria-label="Back"><Icon name="back" /></button>
+    <button onclick={leave} aria-label="Back"><Icon name="back" /></button>
     <h1>{skinId === 'new' ? 'New skin' : 'Edit skin'}</h1>
   </div>
 
@@ -115,6 +124,8 @@
 <div class="bottom-actions">
   <button class="btn-primary" onclick={save}>Save skin</button>
 </div>
+
+<ConfirmDiscard open={askDiscard} onKeep={() => (askDiscard = false)} onDiscard={() => navigate({ name: 'skins' }, true)} />
 
 <style>
   .gap { margin-top: 16px; }

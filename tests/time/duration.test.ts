@@ -8,7 +8,7 @@ describe('parseDuration', () => {
     expect(parseDuration('0:59')).toBe(59)
     expect(parseDuration(' 3:30 ')).toBe(210)
   })
-  test.each(['', 'abc', '5', '1:75', '-1:00', '1:5', null, undefined])('rejects %s', (s) => {
+  test.each(['', 'abc', '5', '1:75', '-1:00', '1:5', '0:00', '00:00', null, undefined])('rejects %s', (s) => {
     expect(parseDuration(s as string | null | undefined)).toBeNull()
   })
 })

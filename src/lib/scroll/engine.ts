@@ -78,6 +78,12 @@ export class ScrollEngine {
     if (wasPlaying) this.onChange?.()
   }
 
+  /** Jumps to a progress fraction (0–1) of the distance. */
+  seek(fraction: number): void {
+    this.#offset = Math.min(1, Math.max(0, fraction)) * this.#distance
+    if (this.#playing) this.#last = this.#now()
+  }
+
   dragBy(deltaPx: number): void {
     this.#offset = Math.min(this.#distance, Math.max(0, this.#offset + deltaPx))
   }

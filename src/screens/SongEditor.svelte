@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ConfirmDiscard from '../components/ConfirmDiscard.svelte'
   import Icon from '../components/Icon.svelte'
   import LyricsView from '../components/LyricsView.svelte'
   import { setMeta, type MetaKey } from '../lib/chordpro/meta'
@@ -19,6 +20,7 @@
   // svelte-ignore state_referenced_locally
   let favorite = $state(existing?.favorite ?? false)
   let preview = $state(false)
+  let askDiscard = $state(false)
   let confirmDelete = $state(false)
   let fileInput: HTMLInputElement
 
@@ -30,6 +32,16 @@
   let durationText = $state(meta.duration ? formatDuration(meta.duration) : '')
   // svelte-ignore state_referenced_locally
   let scrollText = $state(meta.scrollDuration ? formatDuration(meta.scrollDuration) : '')
+  // svelte-ignore state_referenced_locally
+  const initial = { body, favorite, durationText, scrollText }
+  const dirty = $derived(
+    body !== initial.body || favorite !== initial.favorite || durationText !== initial.durationText || scrollText !== initial.scrollText,
+  )
+  function leave() {
+    if (dirty) askDiscard = true
+    else navigate({ name: 'library' })
+  }
+
   const durationError = $derived(durationText.trim() !== '' && parseDuration(durationText) === null)
   const scrollError = $derived(scrollText.trim() !== '' && parseDuration(scrollText) === null)
 
@@ -71,6 +83,9 @@
 
   async function save() {
     if (durationError || scrollError) return toast('Fix the time fields (m:ss)')
+    // iOS does not blur a field when a button is tapped: commit typed times here too.
+    commitDuration('duration', durationText)
+    commitDuration('x_scroll_duration', scrollText)
     let saved: Song
     if (existing) {
       saved = await mutate((s) => s.saveSong({ ...existing, body, favorite }))
@@ -97,7 +112,7 @@
 
 <div class="screen">
   <div class="screen-header">
-    <button onclick={() => navigate({ name: 'library' })} aria-label="Back"><Icon name="back" /></button>
+    <button onclick={leave} aria-label="Back"><Icon name="back" /></button>
     <h1>{songId === 'new' ? 'New song' : 'Edit song'}</h1>
     <button class="fav" class:on={favorite} onclick={() => (favorite = !favorite)} aria-label="Favorite">
       <Icon name={favorite ? 'starFilled' : 'star'} size={24} />
@@ -187,6 +202,8 @@
 <div class="bottom-actions">
   <button class="btn-primary" onclick={save}>Save song</button>
 </div>
+
+<ConfirmDiscard open={askDiscard} onKeep={() => (askDiscard = false)} onDiscard={() => navigate({ name: 'library' }, true)} />
 
 <style>
   .screen-header .fav { color: var(--text-2); }

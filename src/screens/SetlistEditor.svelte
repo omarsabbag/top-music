@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ConfirmDiscard from '../components/ConfirmDiscard.svelte'
   import Icon from '../components/Icon.svelte'
   import Sheet from '../components/Sheet.svelte'
   import { newId } from '../lib/db/store'
@@ -20,6 +21,14 @@
   let picking = $state(false)
   let query = $state('')
   let confirmDelete = $state(false)
+  let askDiscard = $state(false)
+  // svelte-ignore state_referenced_locally
+  const initial = { name, ids: songIds.join() }
+  const dirty = $derived(name !== initial.name || songIds.join() !== initial.ids)
+  function leave() {
+    if (dirty) askDiscard = true
+    else navigate({ name: 'library' })
+  }
 
   const byId = $derived(new Map(app.songs.map((s) => [s.id, s])))
   const allSongs = $derived(orderedSongIds('all', app.songs, app.setlists).map((id) => byId.get(id)!))
@@ -86,7 +95,7 @@
 
 <div class="screen">
   <div class="screen-header">
-    <button onclick={() => navigate({ name: 'library' })} aria-label="Back"><Icon name="back" /></button>
+    <button onclick={leave} aria-label="Back"><Icon name="back" /></button>
     <h1>{setlistId === 'new' ? 'New setlist' : 'Edit setlist'}</h1>
   </div>
 
@@ -150,6 +159,8 @@
 <div class="bottom-actions">
   <button class="btn-primary" onclick={save}>Save setlist</button>
 </div>
+
+<ConfirmDiscard open={askDiscard} onKeep={() => (askDiscard = false)} onDiscard={() => navigate({ name: 'library' }, true)} />
 
 <Sheet open={picking} onClose={() => (picking = false)}>
   <div class="picker">

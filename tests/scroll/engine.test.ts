@@ -158,4 +158,14 @@ describe('ScrollEngine', () => {
     advance(10_000)
     expect(engine.offset).toBeCloseTo(300)
   })
+
+  test('seek jumps to a progress fraction, clamped, without changing play state', () => {
+    engine.seek(0.4)
+    expect(engine.offset).toBeCloseTo(400)
+    expect(engine.playing).toBe(false)
+    engine.seek(2)
+    expect(engine.offset).toBe(1000)
+    engine.seek(-1)
+    expect(engine.offset).toBe(0)
+  })
 })

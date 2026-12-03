@@ -25,6 +25,7 @@
     onBack,
     onOpenSettings,
     onFontSize,
+    startAt = 0,
   }: {
     body: string
     settings: DisplaySettings
@@ -36,8 +37,10 @@
     onPrev: () => void
     onNext: () => void
     onBack: () => void
-    onOpenSettings: () => void
+    onOpenSettings: (progress: number) => void
     onFontSize: (pt: number) => void
+    /** Progress fraction to resume at (0 = the {start} marker). */
+    startAt?: number
   } = $props()
 
   const READING_LINE = 1 / 3
@@ -57,6 +60,7 @@
   let content: HTMLDivElement
   let progressFill: HTMLDivElement
 
+  let resumed = false
   let readingY = 0
   let startTop = 0
   let sectionTops: number[] = []
@@ -82,6 +86,11 @@
       (el) => el.getBoundingClientRect().top - base,
     )
     engine.setDistance(content.scrollHeight - startTop)
+    if (!resumed && engine.distance > 0) {
+      resumed = true
+      // svelte-ignore state_referenced_locally
+      if (startAt > 0) engine.seek(startAt)
+    }
     sync()
     render()
   }
@@ -226,7 +235,7 @@
     <header class="bar top" class:locked>
       <button class="icon" onclick={onBack} disabled={locked} aria-label="Back"><Icon name="back" /></button>
       <h1>{title}</h1>
-      <button class="icon" onclick={onOpenSettings} disabled={locked} aria-label="Settings"><Icon name="sliders" /></button>
+      <button class="icon" onclick={() => onOpenSettings(engine.progress)} disabled={locked} aria-label="Settings"><Icon name="sliders" /></button>
       <button class="icon pedal" onclick={() => (fullscreen = true)} disabled={locked} aria-label="Fullscreen">
         <Icon name="fullscreen" />
         <span class="dot" class:on={session.pedalSeen} title={session.pedalSeen ? 'Pedal active' : 'Press pedal to check'}></span>

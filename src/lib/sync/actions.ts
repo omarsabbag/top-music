@@ -5,10 +5,10 @@ import { exportBackupFile, readJsonFile, type ShareResult } from './files'
 export const REMINDER_DAYS = 14
 
 /** Sends everything as one backup file. Marks all records as synced unless cancelled. */
-export async function sendBackup(now = Date.now()): Promise<ShareResult> {
+export async function sendBackup(opts: { download?: boolean } = {}, now = Date.now()): Promise<ShareResult> {
   const data = await db().exportAll()
-  const result = await exportBackupFile(buildBackup(data, now))
-  if (result !== 'cancelled') {
+  const result = await exportBackupFile(buildBackup(data, now), opts)
+  if (result === 'shared' || result === 'downloaded') {
     await mutate((s) => s.saveDeviceState({ ...app.device, syncedVersions: versionsOf(data), lastExportAt: now }))
   }
   return result

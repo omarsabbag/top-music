@@ -5,15 +5,22 @@
   import Icon from './Icon.svelte'
 
   let busy = $state(false)
+  let shareFailed = $state(false)
   let fileInput: HTMLInputElement
   const pending = $derived(pendingCount(app, app.device))
   const last = $derived(app.device.lastExportAt ? new Date(app.device.lastExportAt).toLocaleString() : 'never')
 
-  async function send() {
+  async function send(download = false) {
     busy = true
     try {
-      const r = await sendBackup()
-      toast(r === 'cancelled' ? 'Sync cancelled' : r === 'shared' ? 'Backup sent' : 'Backup downloaded')
+      const r = await sendBackup({ download })
+      shareFailed = r === 'failed'
+      toast(
+        r === 'cancelled' ? 'Sync cancelled'
+        : r === 'failed' ? 'Could not open the share sheet — try again'
+        : r === 'shared' ? 'Backup sent'
+        : 'Backup downloaded',
+      )
     } catch (e) {
       toast(`Could not send: ${(e as Error).message}`)
     } finally {
@@ -47,13 +54,22 @@
       <div class="subtle">Last sent: {last}</div>
     </div>
   </div>
-  <button class="row" onclick={send} disabled={busy}>
+  <button class="row" onclick={() => send()} disabled={busy}>
     <Icon name="share" size={22} />
     <span class="grow">
       <span class="title">Send to iCloud</span>
       <span class="meta">Save in Files › iCloud Drive › Top Music and replace the old file.</span>
     </span>
   </button>
+  {#if shareFailed}
+    <button class="row" onclick={() => send(true)} disabled={busy}>
+      <Icon name="file" size={22} />
+      <span class="grow">
+        <span class="title">Download backup file instead</span>
+        <span class="meta">Use this on a computer, then put the file in iCloud Drive › Top Music.</span>
+      </span>
+    </button>
+  {/if}
   <button class="row" onclick={() => fileInput.click()} disabled={busy}>
     <Icon name="file" size={22} />
     <span class="grow">

@@ -6,7 +6,7 @@ import { BACKUP_FILE_NAME, BackupError, type BackupFile } from './backup'
 
 export const SONG_FILE_ACCEPT = '.txt,.cho,.chopro,.chordpro,.pro,text/plain'
 
-export type ShareResult = 'shared' | 'downloaded' | 'cancelled'
+export type ShareResult = 'shared' | 'downloaded' | 'cancelled' | 'failed'
 
 /** Reads song files into ChordPro bodies, adding {title} from the file name when missing. */
 export async function readSongFiles(files: File[]): Promise<string[]> {
@@ -20,15 +20,16 @@ export async function readSongFiles(files: File[]): Promise<string[]> {
 }
 
 /** Offers a file through the iOS share sheet, falling back to a download. */
-export async function shareOrDownload(file: File): Promise<ShareResult> {
+export async function shareOrDownload(file: File, opts: { download?: boolean } = {}): Promise<ShareResult> {
   const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean }
-  if (nav.canShare?.({ files: [file] })) {
+  if (!opts.download && nav.canShare?.({ files: [file] })) {
     try {
       await nav.share({ files: [file] })
       return 'shared'
     } catch (e) {
-      if ((e as DOMException)?.name === 'AbortError') return 'cancelled'
-      // Fall through to download on other share failures.
+      // Never fall back to a download here: in an installed iPhone app it may save nothing,
+      // and the caller would then wrongly mark everything as synced.
+      return (e as DOMException)?.name === 'AbortError' ? 'cancelled' : 'failed'
     }
   }
   const url = URL.createObjectURL(file)
@@ -55,6 +56,6 @@ export async function readJsonFile(file: File): Promise<unknown> {
   }
 }
 
-export function exportBackupFile(file: BackupFile): Promise<ShareResult> {
-  return shareOrDownload(new File([JSON.stringify(file)], BACKUP_FILE_NAME, { type: 'application/json' }))
+export function exportBackupFile(file: BackupFile, opts: { download?: boolean } = {}): Promise<ShareResult> {
+  return shareOrDownload(new File([JSON.stringify(file)], BACKUP_FILE_NAME, { type: 'application/json' }), opts)
 }

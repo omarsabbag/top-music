@@ -3,7 +3,7 @@
   import { navigate } from '../lib/router.svelte'
   import type { LiveFrom } from '../lib/router'
   import { editTarget, resolveSettings } from '../lib/settings/resolve'
-  import { activeSkin, app, mutate } from '../lib/state.svelte'
+  import { activeSkin, app, mutate, session } from '../lib/state.svelte'
   import Live from './Live.svelte'
 
   let { songId, from }: { songId: string; from: LiveFrom } = $props()
@@ -13,6 +13,11 @@
   const settings = $derived(song ? resolveSettings(song.settings, skin) : null)
   const order = $derived(orderedSongIds(from, app.songs, app.setlists))
   const nb = $derived(neighbors(order, songId))
+
+  // Resume where the musician left off when coming back from Settings for this song.
+  // svelte-ignore state_referenced_locally
+  const startAt = session.resume?.songId === songId ? session.resume.progress : 0
+  session.resume = null
 
   const go = (id: string | null) => id && navigate({ name: 'live', songId: id, from }, true)
 
@@ -39,7 +44,11 @@
       onPrev={() => go(nb.prev)}
       onNext={() => go(nb.next)}
       onBack={() => navigate({ name: 'library' })}
-      onOpenSettings={() => navigate({ name: 'settings', songId: song.id })}
+      {startAt}
+      onOpenSettings={(progress) => {
+        session.resume = { songId: song.id, progress }
+        navigate({ name: 'settings', songId: song.id })
+      }}
       {onFontSize}
     />
   {/key}

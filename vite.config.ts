@@ -8,6 +8,7 @@ export default defineConfig({
     svelte(),
     VitePWA({
       registerType: 'prompt',
+      injectRegister: false,
       includeAssets: ['icons/*'],
       manifest: {
         name: 'Top Music',

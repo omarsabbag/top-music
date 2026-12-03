@@ -3,6 +3,7 @@
   import { actionForKey } from './lib/input/keys'
   import { router } from './lib/router.svelte'
   import { app, db, initApp, session } from './lib/state.svelte'
+  import UpdatePrompt from './components/UpdatePrompt.svelte'
   import Debug from './screens/Debug.svelte'
   import Library from './screens/Library.svelte'
   import LiveRoute from './screens/LiveRoute.svelte'
@@ -70,6 +71,8 @@
 {:else}
   <Library />
 {/if}
+
+<UpdatePrompt hidden={route.name === 'live'} />
 
 {#if session.toast}
   <div class="toast" role="status">{session.toast}</div>

@@ -5,10 +5,17 @@
   import { navigate } from '../lib/router.svelte'
   import { FIELD_LABELS } from '../lib/settings/labels'
   import type { DisplaySettings, Skin } from '../lib/settings/types'
-  import { app, mutate } from '../lib/state.svelte'
+  import { newId } from '../lib/db/store'
+  import { copyName } from '../lib/settings/skins'
+  import { app, mutate, toast } from '../lib/state.svelte'
 
   async function setActive(skin: Skin, on: boolean) {
     await mutate((s) => s.saveAppSettings({ ...app.settings, activeSkinId: on ? skin.id : null }))
+  }
+  async function duplicate(skin: Skin) {
+    const copy: Skin = { id: newId(), name: copyName(skin.name, app.skins.map((k) => k.name)), overrides: { ...skin.overrides }, updatedAt: 0, deletedAt: null }
+    await mutate((s) => s.saveSkin(copy))
+    toast(`Created “${copy.name}”`)
   }
   const summary = (skin: Skin) =>
     (Object.keys(skin.overrides) as (keyof DisplaySettings)[]).map((f) => FIELD_LABELS[f]).join(' · ') || 'Changes nothing yet'
@@ -30,6 +37,7 @@
             <div class="title">{skin.name}</div>
             <div class="meta">{summary(skin)}</div>
           </button>
+          <button class="dup" onclick={() => duplicate(skin)} aria-label="Duplicate {skin.name}" title="Duplicate"><Icon name="copy" size={20} /></button>
           <Toggle label="Apply {skin.name} to all songs" checked={app.settings.activeSkinId === skin.id} onChange={(on) => setActive(skin, on)} />
         </div>
       {/each}
@@ -54,6 +62,7 @@
     font-weight: 600;
   }
   .info { text-align: left; min-width: 0; }
+  .dup { color: var(--text-2); display: grid; place-items: center; min-width: 40px; }
   .empty { margin-top: 16px; padding: 20px; text-align: center; }
   .empty p { margin: 0 0 12px; color: var(--text-2); }
 </style>

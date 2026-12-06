@@ -136,6 +136,41 @@
     navigate({ name: 'library' }, true)
   }
 
+  const CHORDPRO_CODES: [string, string][] = [
+    ['[Am]word', 'chord above the syllable'],
+    ['{soc}', 'chorus start'],
+    ['{eoc}', 'chorus end'],
+    ['{sov: Verse 1}', 'verse start'],
+    ['{eov}', 'verse end'],
+    ['{sob}', 'bridge start'],
+    ['{eob}', 'bridge end'],
+    ['{c: Solo - 8 bars}', 'comment'],
+    ['{start}', 'orange arrow: tap time'],
+    ['{title: Song name}', 'title'],
+    ['{artist: Name}', 'artist'],
+    ['{key: G}', 'key'],
+    ['{duration: 4:12}', 'song length'],
+  ]
+
+  async function copyCode(code: string) {
+    try {
+      await navigator.clipboard.writeText(code)
+    } catch {
+      // Fallback for browsers that block the async clipboard.
+      const ta = document.createElement('textarea')
+      ta.value = code
+      ta.setAttribute('readonly', '')
+      ta.style.cssText = 'position:fixed;opacity:0;top:0;left:0'
+      document.body.appendChild(ta)
+      ta.select()
+      ta.setSelectionRange(0, code.length)
+      const ok = document.execCommand('copy')
+      ta.remove()
+      if (!ok) return toast('Copy is blocked here')
+    }
+    toast(`Copied ${code}`)
+  }
+
   const previewSettings = $derived(
     resolveSettings(songSettings, activeSkin()),
   )
@@ -204,11 +239,13 @@
 
   <details class="help">
     <summary>ChordPro quick help</summary>
-    <ul>
-      <li><code>[Am]word</code> — chord above the syllable</li>
-      <li><code>{'{soc}'}</code> … <code>{'{eoc}'}</code> — chorus; <code>{'{sov: Verse 1}'}</code> … <code>{'{eov}'}</code> — verse; <code>{'{sob}'}</code> … <code>{'{eob}'}</code> — bridge</li>
-      <li><code>{'{c: Solo — 8 bars}'}</code> — note</li>
-      <li><code>{'{start}'}</code> — orange arrow: tap play here</li>
+    <ul class="codes">
+      {#each CHORDPRO_CODES as [code, what] (code)}
+        <li>
+          <code>{code}</code><span class="what"> - {what}</span>
+          <button class="copy" onclick={() => copyCode(code)} aria-label="Copy {code}"><Icon name="copy" size={18} /></button>
+        </li>
+      {/each}
     </ul>
   </details>
 
@@ -275,6 +312,10 @@
   .help { margin: 16px 4px; color: var(--text-2); font-size: 14px; }
   .help summary { cursor: pointer; min-height: 32px; }
   .help code { color: var(--text); }
+  .codes { list-style: none; padding: 0; margin: 8px 0 0; }
+  .codes li { display: flex; align-items: center; gap: 4px; min-height: 40px; border-top: 1px solid var(--line); }
+  .codes .what { flex: 1; min-width: 0; }
+  .copy { color: var(--accent); display: grid; place-items: center; min-width: 40px; min-height: 40px; }
   .more { margin-top: 16px; }
   .display > .cell + .cell { border-top: 1px solid var(--line); }
   .link { color: var(--accent); font-size: 16px; min-height: 40px; margin: 8px 4px 0; }

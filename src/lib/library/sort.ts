@@ -25,3 +25,24 @@ export function sortSongs(songs: Song[], key: SortKey, inverted: boolean): Song[
 export function sortSetlists(lists: Setlist[], key: SortKey, inverted: boolean): Setlist[] {
   return sortBy(lists, key, inverted, (l) => l.name, (l) => l.createdAt ?? l.updatedAt, (l) => l.updatedAt)
 }
+
+export type LibraryTab = 'all' | 'favorites' | 'setlists'
+export type SortPref = { key: SortKey; inverted: boolean }
+export const DEFAULT_SORT: SortPref = { key: 'title', inverted: false }
+
+/** Reads the saved per-tab sort choices; anything missing or damaged falls back to Title A→Z. */
+export function parseSortPrefs(raw: string | null): Record<LibraryTab, SortPref> {
+  let saved: Record<string, unknown> = {}
+  try {
+    saved = raw ? (JSON.parse(raw) ?? {}) : {}
+  } catch {
+    saved = {}
+  }
+  const one = (v: unknown): SortPref => {
+    const p = v as Partial<SortPref> | undefined
+    return p && typeof p === 'object' && p.key && p.key in SORT_LABELS && typeof p.inverted === 'boolean'
+      ? { key: p.key, inverted: p.inverted }
+      : { ...DEFAULT_SORT }
+  }
+  return { all: one(saved.all), favorites: one(saved.favorites), setlists: one(saved.setlists) }
+}

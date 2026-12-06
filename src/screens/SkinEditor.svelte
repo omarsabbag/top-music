@@ -15,7 +15,7 @@
 
   const existing = $derived(skinId === 'new' ? undefined : app.skins.find((k) => k.id === skinId))
   // svelte-ignore state_referenced_locally
-  let name = $state(existing?.name ?? 'New skin')
+  let name = $state(existing?.name ?? '')
   // svelte-ignore state_referenced_locally
   let overrides = $state<Skin['overrides']>({ ...(existing?.overrides ?? {}) })
   // svelte-ignore state_referenced_locally
@@ -41,7 +41,7 @@
 
   async function save() {
     const id = existing?.id ?? newId()
-    const skin: Skin = { id, name: name.trim() || 'Untitled skin', overrides, updatedAt: 0, deletedAt: null }
+    const skin: Skin = { id, name: name.trim() || 'New skin', overrides, updatedAt: 0, deletedAt: null }
     await mutate(async (s) => {
       await s.saveSkin(skin)
       const activeSkinId = apply ? id : app.settings.activeSkinId === id ? null : app.settings.activeSkinId
@@ -73,7 +73,7 @@
   <div class="card gap">
     <div class="field">
       <label for="skin-name">Name</label>
-      <input id="skin-name" bind:value={name} />
+      <input id="skin-name" bind:value={name} placeholder="New skin" />
     </div>
   </div>
 

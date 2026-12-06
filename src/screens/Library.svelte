@@ -4,7 +4,7 @@
   import TabBar from '../components/TabBar.svelte'
   import type { Setlist, Song } from '../lib/db/types'
   import { orderedSongIds, setlistTotal, songMeta, songTitle } from '../lib/library/order'
-  import { SORT_LABELS, sortSetlists, sortSongs, type SortKey } from '../lib/library/sort'
+  import { parseSortPrefs, SORT_LABELS, sortSetlists, sortSongs, type SortKey } from '../lib/library/sort'
   import { navigate } from '../lib/router.svelte'
   import type { LiveFrom } from '../lib/router'
   import { needsReminder } from '../lib/sync/actions'
@@ -14,7 +14,9 @@
   import { formatDuration } from '../lib/time/duration'
 
   type Tab = 'setlists' | 'all' | 'favorites'
-  let tab = $state<Tab>((sessionStorage.getItem('tm.tab') as Tab) || 'setlists')
+  const TABS: Tab[] = ['all', 'favorites', 'setlists']
+  const savedTab = sessionStorage.getItem('tm.tab') as Tab
+  let tab = $state<Tab>(TABS.includes(savedTab) ? savedTab : 'all')
   let query = $state('')
   let searching = $state(false)
   let addOpen = $state(false)
@@ -22,15 +24,15 @@
   let searchInput: HTMLInputElement
 
   const SORT_KEYS = Object.keys(SORT_LABELS) as SortKey[]
-  const savedSort = localStorage.getItem('tm.sort') as SortKey
-  let sortKey = $state<SortKey>(SORT_KEYS.includes(savedSort) ? savedSort : 'title')
-  let inverted = $state(localStorage.getItem('tm.sortInv') === '1')
+  // Each tab keeps its own sort and inverted choice.
+  let prefs = $state(parseSortPrefs(localStorage.getItem('tm.sortPrefs')))
+  const sortKey = $derived(prefs[tab].key)
+  const inverted = $derived(prefs[tab].inverted)
+  const setSort = (key: SortKey) => (prefs[tab] = { ...prefs[tab], key })
+  const setInverted = (on: boolean) => (prefs[tab] = { ...prefs[tab], inverted: on })
 
   $effect(() => sessionStorage.setItem('tm.tab', tab))
-  $effect(() => {
-    localStorage.setItem('tm.sort', sortKey)
-    localStorage.setItem('tm.sortInv', inverted ? '1' : '0')
-  })
+  $effect(() => localStorage.setItem('tm.sortPrefs', JSON.stringify(prefs)))
 
   const byId = $derived(new Map(app.songs.map((s) => [s.id, s])))
   const pending = $derived(pendingIdSet(app, app.device))
@@ -181,21 +183,21 @@
     {/if}
   {:else}
     <div class="pill-tabs tabs">
-      <button class:active={tab === 'setlists'} onclick={() => (tab = 'setlists')}>Setlists</button>
       <button class:active={tab === 'all'} onclick={() => (tab = 'all')}>All songs</button>
       <button class:active={tab === 'favorites'} onclick={() => (tab = 'favorites')}>Favorites</button>
+      <button class:active={tab === 'setlists'} onclick={() => (tab = 'setlists')}>Setlists</button>
     </div>
 
     <div class="sort">
       <label class="sort-by">
         <span>Sort</span>
-        <select bind:value={sortKey} aria-label="Sort by">
+        <select value={sortKey} onchange={(e) => setSort(e.currentTarget.value as SortKey)} aria-label="Sort by">
           {#each SORT_KEYS as k (k)}<option value={k}>{SORT_LABELS[k]}</option>{/each}
         </select>
         <Icon name="down" size={16} />
       </label>
       <label class="inv">
-        <input type="checkbox" bind:checked={inverted} />
+        <input type="checkbox" checked={inverted} onchange={(e) => setInverted(e.currentTarget.checked)} />
         <span>Inverted</span>
       </label>
     </div>
@@ -328,13 +330,14 @@
   .inv input { width: 18px; height: 18px; accent-color: var(--accent); margin: 0; }
   .list { display: flex; flex-direction: column; }
   .list > :global(.row + .row) { border-top: 1px solid var(--line); }
-  .song { padding: 6px 0 6px 4px; }
+  .song { padding: 6px 0 6px 4px; gap: 0; }
+  .song .open { margin-right: 4px; }
   .setlist { padding: 10px 4px; }
   .setlist .grow { display: flex; flex-direction: column; }
   .setlist .title { font-size: 19px; font-weight: 600; }
   .chev { color: var(--text-2); display: grid; place-items: center; }
   .open { text-align: left; min-width: 0; padding: 4px 0; }
-  .icon-btn { color: var(--text-2); display: grid; place-items: center; }
+  .icon-btn { color: var(--text-2); display: grid; place-items: center; min-width: 36px; width: 36px; }
   .icon-btn.fav { color: var(--accent); }
   .pending { color: var(--accent); display: inline-flex; vertical-align: middle; margin-left: 6px; }
   .empty { margin: 8px 0 16px; }

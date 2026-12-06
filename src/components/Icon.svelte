@@ -2,7 +2,7 @@
   export type IconName =
     | 'back' | 'sliders' | 'fullscreen' | 'exitFullscreen' | 'prev' | 'next' | 'minus' | 'plus'
     | 'pause' | 'play' | 'search' | 'star' | 'starFilled' | 'chevron' | 'edit' | 'list' | 'layers'
-    | 'sync' | 'pedal' | 'trash' | 'grip' | 'close' | 'up' | 'down' | 'check' | 'file' | 'share'
+    | 'sync' | 'pedal' | 'trash' | 'grip' | 'close' | 'up' | 'down' | 'check' | 'file' | 'share' | 'copy'
 </script>
 
 <script lang="ts">
@@ -52,6 +52,8 @@
     <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />
   {:else if name === 'grip'}
     <path d="M5 9h14M5 15h14" />
+  {:else if name === 'copy'}
+    <rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 0 1 2-2h8" />
   {:else if name === 'close'}
     <path d="M6 6l12 12M18 6 6 18" />
   {:else if name === 'up'}

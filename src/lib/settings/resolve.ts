@@ -1,9 +1,10 @@
 import type { SongMeta } from '../chordpro/types'
-import { FALLBACK_SCROLL_SECONDS, type DisplaySettings, type Skin } from './types'
+import { DEFAULT_PROFILE, FALLBACK_SCROLL_SECONDS, type DisplaySettings, type Skin } from './types'
 
 /** Effective settings: the active skin's checked fields over the song's own settings. */
 export function resolveSettings(song: DisplaySettings, skin: Skin | null): DisplaySettings {
-  return skin ? { ...song, ...skin.overrides } : { ...song }
+  // Defaults first: settings saved by older versions may miss newer fields.
+  return { ...DEFAULT_PROFILE, ...song, ...(skin?.overrides ?? {}) }
 }
 
 /** Where an edit made while viewing a song should be saved. */

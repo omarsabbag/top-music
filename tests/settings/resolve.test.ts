@@ -22,7 +22,20 @@ describe('DEFAULT_PROFILE', () => {
       showChords: true,
       brightness: 100,
       speedAdjust: 0,
+      lineHeight: 125,
     })
+  })
+})
+
+describe('line spacing', () => {
+  test('settings saved before line spacing existed get the default (125%)', () => {
+    const old = { ...DEFAULT_PROFILE } as Partial<DisplaySettings>
+    delete old.lineHeight
+    expect(resolveSettings(old as DisplaySettings, null).lineHeight).toBe(125)
+  })
+  test('a skin can override line spacing', () => {
+    const skin: Skin = { id: 'k', name: 'Tight', overrides: { lineHeight: 100 }, updatedAt: 0, deletedAt: null }
+    expect(resolveSettings(DEFAULT_PROFILE, skin).lineHeight).toBe(100)
   })
 })
 

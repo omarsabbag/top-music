@@ -13,11 +13,14 @@ export type DisplaySettings = {
   brightness: number
   /** %, −50–50 */
   speedAdjust: number
+  /** Line spacing, % of the font size (125 = 1.25) */
+  lineHeight: number
 }
 
 export const SKIN_FIELDS = [
   'fontFamily',
   'fontSize',
+  'lineHeight',
   'textColor',
   'backgroundColor',
   'chordColor',
@@ -43,6 +46,8 @@ export const BRIGHTNESS_MIN = 10
 export const BRIGHTNESS_MAX = 100
 export const SPEED_ADJUST_MIN = -50
 export const SPEED_ADJUST_MAX = 50
+export const LINE_HEIGHT_MIN = 90
+export const LINE_HEIGHT_MAX = 200
 
 export const DEFAULT_PROFILE: DisplaySettings = {
   fontFamily: 'Inter',
@@ -53,4 +58,5 @@ export const DEFAULT_PROFILE: DisplaySettings = {
   showChords: true,
   brightness: 100,
   speedAdjust: 0,
+  lineHeight: 125,
 }

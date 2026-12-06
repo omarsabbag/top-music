@@ -42,10 +42,11 @@ export async function reload(): Promise<void> {
     s.getAppSettings(),
     s.getDeviceState(),
   ])
-  app.songs = songs
+  // Older records may lack newer display fields (e.g. line spacing): fill with defaults.
+  app.songs = songs.map((x) => ({ ...x, settings: { ...DEFAULT_PROFILE, ...x.settings } }))
   app.setlists = setlists
   app.skins = skins
-  app.profile = profile.settings
+  app.profile = { ...DEFAULT_PROFILE, ...profile.settings }
   app.settings = settings
   app.device = device
   session.wakeHintShown = device.wakeHintShown

@@ -25,6 +25,7 @@
 <div
   class="lyrics"
   style:--lyric-size="{settings.fontSize}px"
+  style:--lyric-lh={(settings.lineHeight ?? 125) / 100}
   style:--lyric-color={settings.textColor}
   style:--chord-color={settings.chordColor}
   style:--accent={accent}
@@ -64,7 +65,7 @@
   .lyrics {
     color: var(--lyric-color);
     font-size: var(--lyric-size);
-    line-height: 1.25;
+    line-height: var(--lyric-lh, 1.25);
     padding: 0 var(--pad);
     max-width: 820px;
     margin: 0 auto;

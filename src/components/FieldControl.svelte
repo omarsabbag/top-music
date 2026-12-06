@@ -2,7 +2,7 @@
   import { FIELD_LABELS } from '../lib/settings/labels'
   import { BACKGROUND_COLORS, CHORD_COLORS, TEXT_COLORS } from '../lib/settings/palettes'
   import {
-    BRIGHTNESS_MAX, BRIGHTNESS_MIN, FONT_FAMILIES, FONT_SIZE_MAX, FONT_SIZE_MIN, SPEED_ADJUST_MAX, SPEED_ADJUST_MIN,
+    BRIGHTNESS_MAX, BRIGHTNESS_MIN, FONT_FAMILIES, LINE_HEIGHT_MAX, LINE_HEIGHT_MIN, FONT_SIZE_MAX, FONT_SIZE_MIN, SPEED_ADJUST_MAX, SPEED_ADJUST_MIN,
     type DisplaySettings,
   } from '../lib/settings/types'
   import ColorField from './ColorField.svelte'
@@ -26,6 +26,11 @@
   <div class="line">
     <span>Font size</span>
     <Stepper value={value as number} min={FONT_SIZE_MIN} max={FONT_SIZE_MAX} onChange={(v) => onChange(v)} />
+  </div>
+{:else if field === 'lineHeight'}
+  <div class="line">
+    <span>Line spacing</span>
+    <Stepper value={(value as number) ?? 125} min={LINE_HEIGHT_MIN} max={LINE_HEIGHT_MAX} step={5} suffix="%" onChange={(v) => onChange(v)} />
   </div>
 {:else if field === 'textColor' || field === 'backgroundColor' || field === 'chordColor'}
   <div class="stack">

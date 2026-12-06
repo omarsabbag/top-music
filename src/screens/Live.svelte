@@ -71,7 +71,7 @@
 
   let resumed = false
   let startY = 0
-  let startTop = 0
+  let viewportH = 0
   let skinMenu = $state(false)
   let sectionTops: number[] = []
 
@@ -90,18 +90,15 @@
   function measure() {
     if (!viewport || !content) return
     const base = content.getBoundingClientRect().top
-    const start = content.querySelector<HTMLElement>('[data-start]')
-    // If {start} opens a section, start at the section so its label (VERSE, CHORUS) stays visible.
-    const sec = start?.closest<HTMLElement>('[data-section]')
-    const anchor = sec && sec.querySelector('.line, .note, [data-start]') === start ? sec : start
-    startTop = anchor ? anchor.getBoundingClientRect().top - base : 0
+    viewportH = viewport.clientHeight
     sectionTops = [...content.querySelectorAll<HTMLElement>('[data-section]')].map(
       (el) => el.getBoundingClientRect().top - base,
     )
     // End where the last lyric or note ends (ignores trailing blank lines and padding).
     const visible = content.querySelectorAll<HTMLElement>('.line, .note')
     const lastBottom = visible.length ? visible[visible.length - 1].getBoundingClientRect().bottom - base + 4 : content.scrollHeight
-    const g = scrollGeometry(lastBottom, viewport.clientHeight, startTop)
+    // The song always opens at its top; the {start} arrow is only a visual cue.
+    const g = scrollGeometry(lastBottom, viewport.clientHeight, 0)
     startY = g.startY
     engine.setDistance(g.distance)
     if (!resumed && engine.distance > 0) {
@@ -118,8 +115,15 @@
     const y = startY - engine.offset
     content.style.transform = `translate3d(0, ${y}px, 0)`
     progressFill.style.transform = `scaleX(${engine.distance > 0 ? engine.progress : 0})`
-    const next = sectionStates(sectionTops, -startY + engine.offset + 1)
+    // A section becomes "current" (accent bar) once it reaches the upper third of the screen.
+    const next = sectionStates(sectionTops, -startY + engine.offset + viewportH / 3)
     if (next.join() !== states.join()) states = next
+  }
+
+  function toTop() {
+    engine.seek(0)
+    sync()
+    render()
   }
 
   function toggle() {
@@ -252,7 +256,7 @@
   {#if !fullscreen}
     <header class="bar top" class:locked>
       <button class="icon" onclick={onBack} disabled={locked} aria-label="Back"><Icon name="back" /></button>
-      <h1>{title}</h1>
+      <button class="title" onclick={toTop} disabled={locked} aria-label="Back to the top of the song"><h1>{title}</h1></button>
       <button class="icon" onclick={() => onEdit(engine.progress)} disabled={locked} aria-label="Edit song"><Icon name="edit" /></button>
       <button class="icon" class:on={activeSkinId !== null} onclick={() => (skinMenu = !skinMenu)} disabled={locked} aria-label="Skin" aria-expanded={skinMenu}><Icon name="layers" /></button>
       <button class="icon pedal" onclick={() => (fullscreen = true)} disabled={locked} aria-label="Fullscreen">
@@ -366,6 +370,14 @@
   .bar.locked button,
   .exit.locked {
     opacity: 0.4;
+  }
+  .bar.locked .title { opacity: 1; }
+  .title {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    text-align: left;
   }
   h1 {
     flex: 1;

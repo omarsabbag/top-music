@@ -34,7 +34,6 @@ html, body {
   margin: 0;
   height: 100%;
   background: var(--bg);
-  overscroll-behavior: none;
 }
 
 #app { min-height: 100%; }
@@ -153,6 +152,7 @@ input, textarea, select { font: inherit; color: inherit; }
   font-weight: 500;
   font-size: 16px;
 }
+.pill-tabs button { background: var(--card); }
 .pill-tabs button.active { background: var(--accent); color: var(--on-accent); }
 .segmented {
   display: flex;

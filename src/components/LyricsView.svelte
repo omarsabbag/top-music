@@ -75,7 +75,8 @@
     transition: opacity 0.4s, box-shadow 0.4s;
   }
   .section.labeled { margin-top: 0.9em; }
-  .section:first-child { margin-top: 0; }
+  .section:first-child { margin-top: 0; padding-top: 2px; }
+  .section:first-child > :first-child { margin-top: 0; }
   .section.past { opacity: 0.45; }
   .section.current.labeled { box-shadow: inset 4px 0 0 var(--accent); }
   .label {

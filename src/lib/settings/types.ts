@@ -1,4 +1,4 @@
-export const FONT_FAMILIES = ['Inter', 'Helvetica', 'Roboto Condensed', 'Georgia', 'Atkinson Hyperlegible'] as const
+export const FONT_FAMILIES = ['Inter', 'Helvetica', 'Roboto Condensed', 'Sofia Sans Extra Condensed', 'Georgia', 'Atkinson Hyperlegible'] as const
 export type FontFamily = (typeof FONT_FAMILIES)[number]
 
 export type DisplaySettings = {

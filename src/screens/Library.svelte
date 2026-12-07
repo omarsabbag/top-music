@@ -31,6 +31,10 @@
   const setSort = (key: SortKey) => (prefs[tab] = { ...prefs[tab], key })
   const setInverted = (on: boolean) => (prefs[tab] = { ...prefs[tab], inverted: on })
 
+  // Compact view on All songs: titles only, short rows. Remembered on this device.
+  let compact = $state(localStorage.getItem('tm.libraryCompact') === '1')
+  $effect(() => localStorage.setItem('tm.libraryCompact', compact ? '1' : '0'))
+
   $effect(() => sessionStorage.setItem('tm.tab', tab))
   $effect(() => localStorage.setItem('tm.sortPrefs', JSON.stringify(prefs)))
 
@@ -94,14 +98,14 @@
   }
 </script>
 
-{#snippet songRow(song: Song, from: LiveFrom)}
+{#snippet songRow(song: Song, from: LiveFrom, small = false)}
   <div class="row song">
     <button class="grow open" onclick={() => navigate({ name: 'live', songId: song.id, from })}>
       <div class="title">
         {songTitle(song)}
         {#if pending.has(song.id)}<span class="pending" title="Changed since last sync"><Icon name="sync" size={15} /></span>{/if}
       </div>
-      <div class="meta">{subtitle(song)}</div>
+      {#if !small}<div class="meta">{subtitle(song)}</div>{/if}
     </button>
     <button class="icon-btn" class:fav={song.favorite} onclick={() => toggleFavorite(song)} aria-label={song.favorite ? 'Remove from favorites' : 'Add to favorites'}>
       <Icon name={song.favorite ? 'starFilled' : 'star'} size={22} />
@@ -126,6 +130,8 @@
 {/snippet}
 
 <div class="screen">
+  <!-- Stays at the top while the list scrolls. -->
+  <div class="sticky-head">
   <div class="top">
     <span class="eyebrow">Top Music</span>
     <button class="chip pedal" onclick={() => navigate({ name: 'pedal' })} aria-label="Pedal settings" title={session.pedalSeen ? 'Pedal connected' : 'Pedal'}>
@@ -166,6 +172,37 @@
     {/if}
   </div>
 
+  {#if !searchResults}
+    <div class="pill-tabs tabs">
+      <button class:active={tab === 'all'} onclick={() => (tab = 'all')}>All songs</button>
+      <button class:active={tab === 'favorites'} onclick={() => (tab = 'favorites')}>Favorites</button>
+      <button class:active={tab === 'setlists'} onclick={() => (tab = 'setlists')}>Setlists</button>
+    </div>
+
+    <div class="sort">
+      <label class="sort-by">
+        <span>Sort</span>
+        <select value={sortKey} onchange={(e) => setSort(e.currentTarget.value as SortKey)} aria-label="Sort by">
+          {#each SORT_KEYS as k (k)}<option value={k}>{SORT_LABELS[k]}</option>{/each}
+        </select>
+        <Icon name="down" size={16} />
+      </label>
+      <span class="checks">
+        <label class="inv">
+          <input type="checkbox" checked={inverted} onchange={(e) => setInverted(e.currentTarget.checked)} />
+          <span>Inverted</span>
+        </label>
+        {#if tab === 'all'}
+          <label class="inv">
+            <input type="checkbox" bind:checked={compact} />
+            <span>Compact</span>
+          </label>
+        {/if}
+      </span>
+    </div>
+  {/if}
+  </div>
+
   {#if searchResults}
     {#if searchResults.setlists.length}
       <div class="section-title">Setlists</div>
@@ -182,26 +219,6 @@
       <p class="subtle">No songs match “{query}”.</p>
     {/if}
   {:else}
-    <div class="pill-tabs tabs">
-      <button class:active={tab === 'all'} onclick={() => (tab = 'all')}>All songs</button>
-      <button class:active={tab === 'favorites'} onclick={() => (tab = 'favorites')}>Favorites</button>
-      <button class:active={tab === 'setlists'} onclick={() => (tab = 'setlists')}>Setlists</button>
-    </div>
-
-    <div class="sort">
-      <label class="sort-by">
-        <span>Sort</span>
-        <select value={sortKey} onchange={(e) => setSort(e.currentTarget.value as SortKey)} aria-label="Sort by">
-          {#each SORT_KEYS as k (k)}<option value={k}>{SORT_LABELS[k]}</option>{/each}
-        </select>
-        <Icon name="down" size={16} />
-      </label>
-      <label class="inv">
-        <input type="checkbox" checked={inverted} onchange={(e) => setInverted(e.currentTarget.checked)} />
-        <span>Inverted</span>
-      </label>
-    </div>
-
     {#if tab === 'setlists'}
       {#if setlists.length}
         <div class="list">
@@ -213,9 +230,10 @@
       {/if}
     {:else}
       {@const songs = songsFor(tab)}
+      {@const small = tab === 'all' && compact}
       {#if songs.length}
-        <div class="list">
-          {#each songs as song (song.id)}{@render songRow(song, tab)}{/each}
+        <div class="list" class:compact={small}>
+          {#each songs as song (song.id)}{@render songRow(song, tab, small)}{/each}
         </div>
       {:else}
         <p class="subtle empty">{tab === 'favorites' ? 'Tap the star on a song to add it here.' : 'No songs yet. Tap + to add one.'}</p>
@@ -326,6 +344,7 @@
     font-weight: 500;
     padding: 6px 0;
   }
+  .checks { display: flex; align-items: center; gap: 14px; }
   .inv { display: flex; align-items: center; gap: 6px; color: var(--text-2); min-height: 32px; }
   .inv input { width: 18px; height: 18px; accent-color: var(--accent); margin: 0; }
   .list { display: flex; flex-direction: column; }
@@ -333,6 +352,10 @@
   .song { padding: 6px 0 6px 4px; gap: 0; }
   .song .open { margin-right: 4px; }
   .song .title { font-size: 19px; }
+  /* Compact: title only, rows as short as is still safe to tap. */
+  .compact .song { min-height: 44px; padding: 0 0 0 4px; }
+  .compact .song :global(button) { min-height: 40px; }
+  .compact .open { padding: 0; }
   .setlist { padding: 10px 4px; }
   .setlist .grow { display: flex; flex-direction: column; }
   .setlist .title { font-size: 20px; font-weight: 600; }

@@ -1,6 +1,5 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte'
-  import { flip } from 'svelte/animate'
   import Icon from '../components/Icon.svelte'
   import Sheet from '../components/Sheet.svelte'
   import { newId } from '../lib/db/store'
@@ -70,77 +69,117 @@
   // svelte-ignore state_referenced_locally
   const current = setlistId === 'new' ? null : lastPlayed(setlistId)
 
-  // Reorder safely: hold ☰ for a second until the row lifts, then drag. A quick touch or a move
-  // before that does nothing, so a song can't be moved by accident.
-  const HOLD_MS = 1000
+  // Reorder safely: hold ☰ until the row lifts, then drag. A quick touch or a move before that
+  // does nothing, so a song can't be moved by accident.
+  // While dragging, the list order is not touched: the lifted row follows the finger and the rows
+  // it passes slide out of its way. The new order is saved once, on release. The drag is followed on
+  // the whole window, so the finger can wander off the handle (even sideways) without dropping the song.
+  const HOLD_MS = 500
   let holdIndex = $state<number | null>(null)
-  let dragIndex = $state<number | null>(null)
+  let drag = $state<{ from: number; to: number; dy: number; h: number } | null>(null)
+  let dropping = $state(false)
   let rows: HTMLElement[] = $state([])
+  let header: HTMLElement | undefined = $state()
   let holdTimer: ReturnType<typeof setTimeout> | undefined
   let holdStart = { x: 0, y: 0 }
   let lastY = 0
+  let startDocY = 0
+  let centers: number[] = []
   let edgeLoop = 0
 
   function pressGrip(e: PointerEvent, i: number) {
+    if (drag || holdIndex !== null) return
+    e.preventDefault()
     confirmRemove = null
-    ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
     holdStart = { x: e.clientX, y: e.clientY }
     lastY = e.clientY
     holdIndex = i
-    clearTimeout(holdTimer)
-    holdTimer = setTimeout(() => {
-      holdIndex = null
-      dragIndex = i
-      navigator.vibrate?.(15)
-      edgeLoop = requestAnimationFrame(scrollAtEdges)
-    }, HOLD_MS)
+    addEventListener('pointermove', onPointerMove)
+    addEventListener('pointerup', release)
+    addEventListener('pointercancel', release)
+    document.addEventListener('touchmove', blockScroll, { passive: false })
+    holdTimer = setTimeout(() => lift(i), HOLD_MS)
   }
 
-  function moveGrip(e: PointerEvent) {
+  function lift(i: number) {
+    holdIndex = null
+    // Where every row sits now, in page coordinates, before anything moves.
+    centers = rows.map((r) => {
+      const b = r.getBoundingClientRect()
+      return b.top + scrollY + b.height / 2
+    })
+    startDocY = lastY + scrollY
+    drag = { from: i, to: i, dy: 0, h: rows[i].getBoundingClientRect().height }
+    navigator.vibrate?.(15)
+    edgeLoop = requestAnimationFrame(scrollAtEdges)
+  }
+
+  const blockScroll = (e: TouchEvent) => e.preventDefault()
+
+  function onPointerMove(e: PointerEvent) {
     lastY = e.clientY
     if (holdIndex !== null) {
       // Moved before the row lifted: not a reorder.
-      if (Math.hypot(e.clientX - holdStart.x, e.clientY - holdStart.y) > 10) releaseGrip()
+      if (Math.hypot(e.clientX - holdStart.x, e.clientY - holdStart.y) > 10) release()
       return
     }
-    if (dragIndex !== null) moveTo(e.clientY)
+    follow()
   }
 
-  function moveTo(y: number) {
-    if (dragIndex === null) return
-    const over = rows.findIndex((r) => {
-      if (!r) return false
-      const b = r.getBoundingClientRect()
-      return y >= b.top && y <= b.bottom
-    })
-    if (over >= 0 && over !== dragIndex) {
-      const next = [...songIds]
-      const [moved] = next.splice(dragIndex, 1)
-      next.splice(over, 0, moved)
-      songIds = next
-      dragIndex = over
-    }
+  /** Moves the lifted row with the finger and works out the slot it is over. */
+  function follow() {
+    if (!drag) return
+    const dy = lastY + scrollY - startDocY
+    const mid = centers[drag.from] + dy
+    let to = drag.from
+    while (to + 1 < centers.length && mid > centers[to + 1]) to++
+    while (to - 1 >= 0 && mid < centers[to - 1]) to--
+    drag = { ...drag, dy, to }
   }
 
-  // While dragging near the top or bottom of the screen, scroll the page so long lists can be reordered.
+  /** How far a row that is not being dragged slides to make room. */
+  function shift(i: number): number {
+    if (!drag || i === drag.from) return 0
+    if (drag.from < i && i <= drag.to) return -drag.h
+    if (drag.to <= i && i < drag.from) return drag.h
+    return 0
+  }
+
+  // While dragging near the top (under the header) or bottom of the screen, scroll the page.
   function scrollAtEdges() {
-    if (dragIndex === null) return
-    const zone = 90
-    const dy = lastY < zone ? -(zone - lastY) / 6 : lastY > innerHeight - zone ? (lastY - innerHeight + zone) / 6 : 0
+    if (!drag) return
+    const zone = 80
+    const top = (header?.getBoundingClientRect().bottom ?? 0) + zone
+    const bottom = innerHeight - zone
+    const dy = lastY < top ? -(top - lastY) / 5 : lastY > bottom ? (lastY - bottom) / 5 : 0
     if (dy) {
       scrollBy(0, dy)
-      moveTo(lastY)
+      follow()
     }
     edgeLoop = requestAnimationFrame(scrollAtEdges)
   }
 
-  function releaseGrip() {
+  function release() {
     clearTimeout(holdTimer)
     cancelAnimationFrame(edgeLoop)
+    removeEventListener('pointermove', onPointerMove)
+    removeEventListener('pointerup', release)
+    removeEventListener('pointercancel', release)
+    document.removeEventListener('touchmove', blockScroll)
     holdIndex = null
-    if (dragIndex === null) return
-    dragIndex = null
-    void persist()
+    if (!drag) return
+    const { from, to } = drag
+    // Put the rows in their new order with no slide animation, so nothing jumps.
+    dropping = true
+    drag = null
+    if (from !== to) {
+      const next = [...songIds]
+      const [moved] = next.splice(from, 1)
+      next.splice(to, 0, moved)
+      songIds = next
+      void persist()
+    }
+    requestAnimationFrame(() => requestAnimationFrame(() => (dropping = false)))
   }
 
   onMount(() => {
@@ -149,6 +188,10 @@
     return () => {
       clearTimeout(holdTimer)
       cancelAnimationFrame(edgeLoop)
+      removeEventListener('pointermove', onPointerMove)
+      removeEventListener('pointerup', release)
+      removeEventListener('pointercancel', release)
+      document.removeEventListener('touchmove', blockScroll)
     }
   })
 
@@ -178,6 +221,8 @@
 </script>
 
 <div class="screen">
+  <!-- Stays at the top while the list scrolls. -->
+  <div class="sticky-head" bind:this={header}>
   <div class="screen-header">
     <button onclick={leave} aria-label="Back"><Icon name="back" /></button>
     <input class="name" bind:value={name} oninput={onName} onblur={() => void persist()} placeholder="Setlist name" aria-label="Setlist name" />
@@ -194,19 +239,22 @@
       </label>
       <button class="btn-secondary" onclick={() => (picking = true)}><Icon name="plus" size={18} /> Add</button>
     </div>
+  {/if}
+  </div>
 
+  {#if setlistId === 'new' || existing}
     {#if songIds.length}
-      <div class="card" class:compact class:reordering={dragIndex !== null} role="list">
+      <div class="card" class:compact class:reordering={drag !== null} class:dropping role="list">
         {#each songIds as id, i (id)}
           {@const song = byId.get(id)}
           <div
             class="row item"
             class:holding={holdIndex === i}
-            class:dragging={dragIndex === i}
+            class:dragging={drag?.from === i}
             class:first={i === 0}
             class:current={id === current}
             bind:this={rows[i]}
-            animate:flip={{ duration: 160 }}
+            style:transform={drag?.from === i ? `translateY(${drag.dy}px) scale(1.03)` : drag ? `translateY(${shift(i)}px)` : null}
             role="listitem"
           >
             {#if confirmRemove === i}
@@ -217,9 +265,6 @@
               <span
                 class="grip"
                 onpointerdown={(e) => pressGrip(e, i)}
-                onpointermove={moveGrip}
-                onpointerup={releaseGrip}
-                onpointercancel={releaseGrip}
                 oncontextmenu={(e) => e.preventDefault()}
                 role="button"
                 tabindex="-1"
@@ -296,7 +341,8 @@
   .head .btn-secondary { display: inline-flex; align-items: center; gap: 4px; flex: none; }
   .compact-toggle { display: flex; align-items: center; gap: 6px; color: var(--text-2); font-size: 14px; min-height: 40px; flex: none; }
   .compact-toggle input { width: 18px; height: 18px; accent-color: var(--accent); margin: 0; }
-  .item { gap: 2px; padding: 4px 6px; min-height: 60px; position: relative; transition: transform 0.15s, box-shadow 0.15s, background 0.15s; }
+  .item { gap: 2px; padding: 4px 6px; min-height: 60px; position: relative; transition: transform 0.18s ease, box-shadow 0.15s, background 0.15s; }
+  .dropping .item { transition: none; }
   .item .title { font-size: 19px; }
   /* Last song played from this setlist. */
   .item.current { background: color-mix(in srgb, var(--accent) 14%, transparent); box-shadow: inset 4px 0 0 var(--accent); }
@@ -307,10 +353,10 @@
   /* Reordering: the held song lifts off the list. */
   .reordering .item:not(.dragging) { opacity: 0.55; }
   .item.dragging {
-    z-index: 2;
+    z-index: 3;
+    transition: box-shadow 0.15s, background 0.15s;
     background: var(--card-2);
     border-radius: 12px;
-    transform: scale(1.03);
     box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6), 0 0 0 2px var(--accent);
   }
   .grip {

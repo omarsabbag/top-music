@@ -15,6 +15,7 @@ const cases: [string, Route][] = [
   ['#/settings?song=abc', { name: 'settings', songId: 'abc' }],
   ['#/settings/pedal', { name: 'pedal' }],
   ['#/skins', { name: 'skins' }],
+  ['#/sync', { name: 'sync' }],
   ['#/skins/new', { name: 'skinEdit', skinId: 'new' }],
   ['#/skins/k1', { name: 'skinEdit', skinId: 'k1' }],
 ]

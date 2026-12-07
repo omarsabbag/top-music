@@ -1,11 +1,9 @@
 <script lang="ts">
   import { navigate } from '../lib/router.svelte'
   import { pendingCount } from '../lib/sync/backup'
-  import { app, session } from '../lib/state.svelte'
+  import { app } from '../lib/state.svelte'
   import Icon from './Icon.svelte'
-  import Sheet from './Sheet.svelte'
-  import SyncPanel from './SyncPanel.svelte'
-  let { current }: { current: 'library' | 'skins' | 'settings' } = $props()
+  let { current }: { current: 'library' | 'skins' | 'sync' | 'settings' } = $props()
   const pending = $derived(pendingCount(app, app.device))
 </script>
 
@@ -16,7 +14,7 @@
   <button class:active={current === 'skins'} onclick={() => navigate({ name: 'skins' })}>
     <Icon name="layers" size={26} /><span>Skins</span>
   </button>
-  <button class:active={session.syncOpen} onclick={() => (session.syncOpen = true)}>
+  <button class:active={current === 'sync'} onclick={() => navigate({ name: 'sync' })}>
     <span class="icon">
       <Icon name="sync" size={26} />
       {#if pending}<span class="badge" aria-label="{pending} not synced">{pending > 99 ? '99+' : pending}</span>{/if}
@@ -27,15 +25,6 @@
     <Icon name="sliders" size={26} /><span>Settings</span>
   </button>
 </nav>
-
-<!-- Sync opens from the bottom, over whatever screen is showing. -->
-<Sheet open={session.syncOpen} onClose={() => (session.syncOpen = false)}>
-  <div class="sync-sheet">
-    <div class="sheet-title">Sync & backup</div>
-    <SyncPanel />
-    <button class="btn-secondary done" onclick={() => (session.syncOpen = false)}>Done</button>
-  </div>
-</Sheet>
 
 <style>
   .tabbar {
@@ -78,8 +67,4 @@
     line-height: 18px;
     text-align: center;
   }
-  .sync-sheet { display: flex; flex-direction: column; gap: 10px; }
-  .sheet-title { font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-2); padding: 4px 4px 0; }
-  .sync-sheet :global(.card) { background: var(--card-2); }
-  .done { width: 100%; min-height: 52px; }
 </style>

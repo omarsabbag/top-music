@@ -175,7 +175,7 @@
   </div>
 
   {#if remind}
-    <button class="reminder" onclick={() => (session.syncOpen = true)}>
+    <button class="reminder" onclick={() => navigate({ name: 'sync' })}>
       <Icon name="sync" size={18} /> Not synced for over 2 weeks — tap to back up to iCloud.
     </button>
   {/if}

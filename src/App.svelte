@@ -13,6 +13,7 @@
   import Settings from './screens/Settings.svelte'
   import SkinEditor from './screens/SkinEditor.svelte'
   import Skins from './screens/Skins.svelte'
+  import Sync from './screens/Sync.svelte'
   import SongEditor from './screens/SongEditor.svelte'
 
   let isDebug = $state(location.hash === '#/debug')
@@ -72,6 +73,8 @@
   {#key route.songId}<Settings songId={route.songId} />{/key}
 {:else if route.name === 'pedal'}
   <PedalSettings />
+{:else if route.name === 'sync'}
+  <Sync />
 {:else if route.name === 'skins'}
   <Skins />
 {:else if route.name === 'skinEdit'}

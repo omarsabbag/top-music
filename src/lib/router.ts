@@ -9,6 +9,7 @@ export type Route =
   | { name: 'settings'; songId: string | null }
   | { name: 'pedal' }
   | { name: 'skins' }
+  | { name: 'sync' }
   | { name: 'skinEdit'; skinId: string | 'new' }
 
 const enc = encodeURIComponent
@@ -47,6 +48,9 @@ export function parseRoute(hash: string): Route {
       if (parts.length === 1) return { name: 'settings', songId: params.get('song') }
       if (parts.length === 2 && parts[1] === 'pedal') return { name: 'pedal' }
       break
+    case 'sync':
+      if (parts.length === 1) return { name: 'sync' }
+      break
     case 'skins':
       if (parts.length === 1) return { name: 'skins' }
       if (parts.length === 2) return { name: 'skinEdit', skinId: parts[1] }
@@ -74,6 +78,8 @@ export function routeToHash(route: Route): string {
       return route.songId ? `#/settings?song=${enc(route.songId)}` : '#/settings'
     case 'pedal':
       return '#/settings/pedal'
+    case 'sync':
+      return '#/sync'
     case 'skins':
       return '#/skins'
     case 'skinEdit':

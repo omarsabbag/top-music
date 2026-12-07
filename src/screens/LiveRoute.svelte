@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { rememberPlayed } from '../lib/library/lastPlayed'
   import { songTitle, neighbors, orderedSongIds } from '../lib/library/order'
   import { navigate } from '../lib/router.svelte'
   import type { LiveFrom } from '../lib/router'
@@ -18,6 +19,11 @@
   // svelte-ignore state_referenced_locally
   const startAt = session.resume?.songId === songId ? session.resume.progress : 0
   session.resume = null
+
+  // Remember where the show is, per setlist (shown on the setlist page).
+  $effect(() => {
+    if (typeof from === 'object' && song) rememberPlayed(from.setlistId, song.id)
+  })
 
   const go = (id: string | null) => id && navigate({ name: 'live', songId: id, from }, true)
 

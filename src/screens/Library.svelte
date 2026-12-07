@@ -332,9 +332,10 @@
   .list > :global(.row + .row) { border-top: 1px solid var(--line); }
   .song { padding: 6px 0 6px 4px; gap: 0; }
   .song .open { margin-right: 4px; }
+  .song .title { font-size: 19px; }
   .setlist { padding: 10px 4px; }
   .setlist .grow { display: flex; flex-direction: column; }
-  .setlist .title { font-size: 19px; font-weight: 600; }
+  .setlist .title { font-size: 20px; font-weight: 600; }
   .chev { color: var(--text-2); display: grid; place-items: center; }
   .open { text-align: left; min-width: 0; padding: 4px 0; }
   .icon-btn { color: var(--text-2); display: grid; place-items: center; min-width: 36px; width: 36px; }

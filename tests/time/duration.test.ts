@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { formatDuration, parseDuration } from '../../src/lib/time/duration'
+import { formatDuration, formatHoursMinutes, parseDuration } from '../../src/lib/time/duration'
 
 describe('parseDuration', () => {
   test('parses m:ss and mm:ss', () => {
@@ -25,5 +25,15 @@ describe('formatDuration', () => {
     expect(formatDuration(252)).toBe('4:12')
     expect(formatDuration(5)).toBe('0:05')
     expect(formatDuration(720)).toBe('12:00')
+  })
+})
+
+describe('formatHoursMinutes', () => {
+  test('setlist totals read as hh:mm, rounded to the minute', () => {
+    expect(formatHoursMinutes(26 * 60)).toBe('00:26')
+    expect(formatHoursMinutes(67 * 60 + 29)).toBe('01:07')
+    expect(formatHoursMinutes(67 * 60 + 30)).toBe('01:08')
+    expect(formatHoursMinutes(10 * 3600 + 5 * 60)).toBe('10:05')
+    expect(formatHoursMinutes(0)).toBe('00:00')
   })
 })

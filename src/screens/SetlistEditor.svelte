@@ -8,7 +8,7 @@
   import { orderedSongIds, setlistTotal, songMeta, songTitle } from '../lib/library/order'
   import { navigate } from '../lib/router.svelte'
   import { app, mutate, toast } from '../lib/state.svelte'
-  import { formatDuration } from '../lib/time/duration'
+  import { formatDuration, formatHoursMinutes } from '../lib/time/duration'
 
   // One page for a setlist: play, rename, add, reorder and remove. Every change is saved at once.
   let { setlistId }: { setlistId: string | 'new' } = $props()
@@ -245,7 +245,7 @@
     <p class="subtle">This setlist no longer exists.</p>
   {:else}
     <div class="head">
-      <span class="subtle count">{songIds.length} song{songIds.length === 1 ? '' : 's'}{total ? ` · ${Math.round(total / 60)} min` : ''}</span>
+      <span class="subtle count">{songIds.length} song{songIds.length === 1 ? '' : 's'}{total ? ` · ${formatHoursMinutes(total)}` : ''}</span>
       <label class="compact-toggle">
         <input type="checkbox" bind:checked={compact} />
         <span>Compact</span>

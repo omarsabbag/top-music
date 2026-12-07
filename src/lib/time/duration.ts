@@ -19,3 +19,11 @@ export function formatDuration(sec: number): string {
   const s = total % 60
   return `${m}:${String(s).padStart(2, '0')}`
 }
+
+/** Formats a running time (seconds) as "hh:mm", rounded to the nearest minute: 26 min → "00:26", 67 min → "01:07". */
+export function formatHoursMinutes(sec: number): string {
+  const minutes = Math.max(0, Math.round(sec / 60))
+  const h = Math.floor(minutes / 60)
+  const m = minutes % 60
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`
+}

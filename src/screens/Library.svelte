@@ -12,7 +12,7 @@
   import { pendingIdSet } from '../lib/sync/backup'
   import { readSongFiles, SONG_FILE_ACCEPT } from '../lib/sync/files'
   import { app, mutate, session, toast } from '../lib/state.svelte'
-  import { formatDuration } from '../lib/time/duration'
+  import { formatDuration, formatHoursMinutes } from '../lib/time/duration'
 
   // With a setlist id, that setlist is shown under the Library header in place of the lists.
   let { setlistId = null }: { setlistId?: string | null } = $props()
@@ -107,7 +107,7 @@
   function setlistMeta(list: Setlist): string {
     const n = orderedSongIds({ setlistId: list.id }, app.songs, app.setlists).length
     const total = setlistTotal(list.songIds, app.songs)
-    return `${n} song${n === 1 ? '' : 's'}${total ? ` · ${Math.round(total / 60)} min` : ''}`
+    return `${n} song${n === 1 ? '' : 's'}${total ? ` · ${formatHoursMinutes(total)}` : ''}`
   }
 </script>
 

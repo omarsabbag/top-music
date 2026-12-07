@@ -8,7 +8,6 @@
   import Library from './screens/Library.svelte'
   import LiveRoute from './screens/LiveRoute.svelte'
   import PedalSettings from './screens/PedalSettings.svelte'
-  import SetlistEditor from './screens/SetlistEditor.svelte'
   import { onColor } from './lib/settings/contrast'
   import Settings from './screens/Settings.svelte'
   import SkinEditor from './screens/SkinEditor.svelte'
@@ -66,10 +65,9 @@
   <LiveRoute songId={route.songId} from={route.from} />
 {:else if route.name === 'songEdit'}
   {#key route.songId}<SongEditor songId={route.songId} />{/key}
-{:else if route.name === 'setlist'}
-  {#key route.setlistId}<SetlistEditor setlistId={route.setlistId} />{/key}
-{:else if route.name === 'setlistEdit'}
-  {#key route.setlistId}<SetlistEditor setlistId={route.setlistId} />{/key}
+{:else if route.name === 'setlist' || route.name === 'setlistEdit'}
+  <!-- A setlist opens inside the Library, under its header and tabs. -->
+  {#key route.setlistId}<Library setlistId={route.setlistId} />{/key}
 {:else if route.name === 'settings'}
   {#key route.songId}<Settings songId={route.songId} />{/key}
 {:else if route.name === 'pedal'}

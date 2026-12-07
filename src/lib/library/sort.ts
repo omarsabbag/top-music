@@ -2,7 +2,7 @@ import type { Setlist, Song } from '../db/types'
 import { songTitle } from './order'
 
 export type SortKey = 'title' | 'created' | 'edited'
-export const SORT_LABELS: Record<SortKey, string> = { title: 'Title', created: 'Date created', edited: 'Date edited' }
+export const SORT_LABELS: Record<SortKey, string> = { title: 'Title', created: 'Created', edited: 'Edited' }
 
 const collator = new Intl.Collator(undefined, { sensitivity: 'base' })
 

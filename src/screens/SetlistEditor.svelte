@@ -50,8 +50,21 @@
     nameTimer = setTimeout(() => void persist(), 500)
   }
 
-  function toggleSong(id: string) {
-    songIds = songIds.includes(id) ? songIds.filter((x) => x !== id) : [...songIds, id]
+  // "Add songs" works on a draft: ticks change nothing until Done. Closing the sheet another way
+  // (tapping outside it) drops the draft, so an accidental untick never removes a song.
+  let draft = $state<string[]>([])
+  function openPicker() {
+    draft = [...songIds]
+    query = ''
+    picking = true
+  }
+  function toggleDraft(id: string) {
+    draft = draft.includes(id) ? draft.filter((x) => x !== id) : [...draft, id]
+  }
+  function applyPicker() {
+    // Keep the current order for songs that stay; new ones go to the end in the order they were ticked.
+    songIds = [...songIds.filter((id) => draft.includes(id)), ...draft.filter((id) => !songIds.includes(id))]
+    picking = false
     void persist()
   }
 
@@ -220,9 +233,9 @@
   }
 </script>
 
-<div class="screen">
-  <!-- Stays at the top while the list scrolls. -->
-  <div class="sticky-head" bind:this={header}>
+<div>
+  <!-- Stays put under the Library header while the list scrolls. -->
+  <div class="sub-head" bind:this={header}>
   <div class="screen-header">
     <button onclick={leave} aria-label="Back"><Icon name="back" /></button>
     <input class="name" bind:value={name} oninput={onName} onblur={() => void persist()} placeholder="Setlist name" aria-label="Setlist name" />
@@ -237,7 +250,7 @@
         <input type="checkbox" bind:checked={compact} />
         <span>Compact</span>
       </label>
-      <button class="btn-secondary" onclick={() => (picking = true)}><Icon name="plus" size={18} /> Add</button>
+      <button class="btn-secondary" onclick={openPicker}><Icon name="plus" size={18} /> Add</button>
     </div>
   {/if}
   </div>
@@ -310,8 +323,8 @@
     <input class="search" type="search" placeholder="Search songs" bind:value={query} />
     <div class="card options">
       {#each candidates as song (song.id)}
-        {@const on = songIds.includes(song.id)}
-        <button class="row" onclick={() => toggleSong(song.id)}>
+        {@const on = draft.includes(song.id)}
+        <button class="row" onclick={() => toggleDraft(song.id)}>
           <span class="box" class:on><Icon name="check" size={16} /></span>
           <span class="grow title">{songTitle(song)}</span>
         </button>
@@ -319,24 +332,33 @@
         <p class="subtle pad">No songs found.</p>
       {/each}
     </div>
-    <button class="btn-primary" onclick={() => (picking = false)}>Done</button>
+    <button class="btn-primary" onclick={applyPicker}>Done</button>
   </div>
 </Sheet>
 
 <style>
+  .sub-head {
+    position: sticky;
+    top: var(--lib-head, 0px);
+    z-index: 4;
+    background: var(--bg);
+    margin: 0 calc(-20px - var(--safe-right)) 0 calc(-20px - var(--safe-left));
+    padding: 0 calc(20px + var(--safe-right)) 0 calc(20px + var(--safe-left));
+  }
+  .sub-head .screen-header { margin: 4px 0 0; }
   .name {
     flex: 1;
     min-width: 0;
     background: none;
     border: 0;
     outline: none;
-    font-size: 28px;
+    font-size: 24px;
     font-weight: 700;
     padding: 4px 0;
     border-bottom: 1px dashed transparent;
   }
   .name:focus { border-bottom-color: var(--line); }
-  .head { display: flex; align-items: center; gap: 12px; margin: 4px 0 12px; }
+  .head { display: flex; align-items: center; gap: 12px; margin: 0; padding: 2px 0 10px; }
   .head .count { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .head .btn-secondary { display: inline-flex; align-items: center; gap: 4px; flex: none; }
   .compact-toggle { display: flex; align-items: center; gap: 6px; color: var(--text-2); font-size: 14px; min-height: 40px; flex: none; }
@@ -406,6 +428,7 @@
   .picker { display: flex; flex-direction: column; gap: 10px; max-height: 75vh; }
   .search { height: 46px; border-radius: 12px; border: 0; padding: 0 14px; background: var(--card-2); font-size: 17px; outline: none; }
   .options { overflow: auto; background: var(--card-2); }
+  .options .row { min-height: 44px; padding: 4px 14px; gap: 12px; }
   .box {
     width: 24px;
     height: 24px;

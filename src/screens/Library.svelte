@@ -1,6 +1,7 @@
 <script lang="ts">
   import Icon from '../components/Icon.svelte'
   import Sheet from '../components/Sheet.svelte'
+  import SetlistEditor from './SetlistEditor.svelte'
   import TabBar from '../components/TabBar.svelte'
   import type { Setlist, Song } from '../lib/db/types'
   import { orderedSongIds, setlistTotal, songMeta, songTitle } from '../lib/library/order'
@@ -13,10 +14,22 @@
   import { app, mutate, session, toast } from '../lib/state.svelte'
   import { formatDuration } from '../lib/time/duration'
 
+  // With a setlist id, that setlist is shown under the Library header in place of the lists.
+  let { setlistId = null }: { setlistId?: string | null } = $props()
+
   type Tab = 'setlists' | 'all' | 'favorites'
   const TABS: Tab[] = ['all', 'favorites', 'setlists']
   const savedTab = sessionStorage.getItem('tm.tab') as Tab
-  let tab = $state<Tab>(TABS.includes(savedTab) ? savedTab : 'all')
+  // svelte-ignore state_referenced_locally
+  let tab = $state<Tab>(setlistId ? 'setlists' : TABS.includes(savedTab) ? savedTab : 'all')
+  let headH = $state(0)
+
+  function pickTab(t: Tab) {
+    if (!setlistId) return void (tab = t)
+    // Leaving the open setlist for that tab of the Library.
+    sessionStorage.setItem('tm.tab', t)
+    navigate({ name: 'library' })
+  }
   let query = $state('')
   let searching = $state(false)
   let addOpen = $state(false)
@@ -129,9 +142,9 @@
   </button>
 {/snippet}
 
-<div class="screen">
+<div class="screen" style:--lib-head="{headH}px">
   <!-- Stays at the top while the list scrolls. -->
-  <div class="sticky-head">
+  <div class="sticky-head" bind:clientHeight={headH}>
   <div class="top">
     <span class="eyebrow">Top Music</span>
     <button class="chip pedal" onclick={() => navigate({ name: 'pedal' })} aria-label="Pedal settings" title={session.pedalSeen ? 'Pedal connected' : 'Pedal'}>
@@ -174,11 +187,13 @@
 
   {#if !searchResults}
     <div class="pill-tabs tabs">
-      <button class:active={tab === 'all'} onclick={() => (tab = 'all')}>All songs</button>
-      <button class:active={tab === 'favorites'} onclick={() => (tab = 'favorites')}>Favorites</button>
-      <button class:active={tab === 'setlists'} onclick={() => (tab = 'setlists')}>Setlists</button>
+      <button class:active={tab === 'all'} onclick={() => pickTab('all')}>All songs</button>
+      <button class:active={tab === 'favorites'} onclick={() => pickTab('favorites')}>Favorites</button>
+      <button class:active={tab === 'setlists'} onclick={() => pickTab('setlists')}>Setlists</button>
     </div>
+  {/if}
 
+  {#if !searchResults && !setlistId}
     <div class="sort">
       <label class="sort-by">
         <span>Sort</span>
@@ -190,7 +205,7 @@
       <span class="checks">
         <label class="inv">
           <input type="checkbox" checked={inverted} onchange={(e) => setInverted(e.currentTarget.checked)} />
-          <span>Inverted</span>
+          <span>Invert</span>
         </label>
         {#if tab === 'all'}
           <label class="inv">
@@ -218,6 +233,8 @@
     {:else}
       <p class="subtle">No songs match “{query}”.</p>
     {/if}
+  {:else if setlistId}
+    <SetlistEditor {setlistId} />
   {:else}
     {#if tab === 'setlists'}
       {#if setlists.length}
@@ -334,7 +351,7 @@
     border-bottom: 1px solid var(--line);
     font-size: 14px;
   }
-  .sort-by { display: flex; align-items: center; gap: 6px; color: var(--text-2); }
+  .sort-by { display: flex; align-items: center; gap: 6px; color: var(--text-2); min-width: 0; }
   .sort-by select {
     appearance: none;
     background: none;
@@ -343,8 +360,10 @@
     font-size: 14px;
     font-weight: 500;
     padding: 6px 0;
+    min-width: 0;
+    text-overflow: ellipsis;
   }
-  .checks { display: flex; align-items: center; gap: 14px; }
+  .checks { display: flex; align-items: center; gap: 14px; flex: none; }
   .inv { display: flex; align-items: center; gap: 6px; color: var(--text-2); min-height: 32px; }
   .inv input { width: 18px; height: 18px; accent-color: var(--accent); margin: 0; }
   .list { display: flex; flex-direction: column; }

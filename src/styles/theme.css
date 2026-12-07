@@ -211,3 +211,19 @@ input, textarea, select { font: inherit; color: inherit; }
   z-index: 50;
   max-width: calc(100% - 40px);
 }
+
+/* ---------- Sideways screen slide (navigateSlide) ---------- */
+html[data-slide]::view-transition-old(root),
+html[data-slide]::view-transition-new(root) {
+  animation-duration: 0.32s;
+  animation-timing-function: cubic-bezier(0.25, 0.8, 0.25, 1);
+  mix-blend-mode: normal;
+}
+html[data-slide='forward']::view-transition-old(root) { animation-name: slide-out-left; }
+html[data-slide='forward']::view-transition-new(root) { animation-name: slide-in-right; }
+html[data-slide='back']::view-transition-old(root) { animation-name: slide-out-right; }
+html[data-slide='back']::view-transition-new(root) { animation-name: slide-in-left; }
+@keyframes slide-out-left { to { transform: translateX(-100%); } }
+@keyframes slide-in-right { from { transform: translateX(100%); } }
+@keyframes slide-out-right { to { transform: translateX(100%); } }
+@keyframes slide-in-left { from { transform: translateX(-100%); } }

@@ -1,12 +1,11 @@
 <script lang="ts">
   import Icon from '../components/Icon.svelte'
   import Sheet from '../components/Sheet.svelte'
-  import SetlistEditor from './SetlistEditor.svelte'
   import TabBar from '../components/TabBar.svelte'
   import type { Setlist, Song } from '../lib/db/types'
   import { orderedSongIds, setlistTotal, songMeta, songTitle } from '../lib/library/order'
   import { parseSortPrefs, SORT_LABELS, sortSetlists, sortSongs, type SortKey } from '../lib/library/sort'
-  import { navigate } from '../lib/router.svelte'
+  import { navigate, navigateSlide } from '../lib/router.svelte'
   import type { LiveFrom } from '../lib/router'
   import { needsReminder } from '../lib/sync/actions'
   import { pendingIdSet } from '../lib/sync/backup'
@@ -14,27 +13,19 @@
   import { app, mutate, session, toast } from '../lib/state.svelte'
   import { formatDuration, formatHoursMinutes } from '../lib/time/duration'
 
-  // With a setlist id, that setlist is shown under the Library header in place of the lists.
-  let { setlistId = null }: { setlistId?: string | null } = $props()
+  import { flushSync, onMount, tick } from 'svelte'
+  import { slide } from 'svelte/transition'
 
   type Tab = 'setlists' | 'all' | 'favorites'
   const TABS: Tab[] = ['all', 'favorites', 'setlists']
   const savedTab = sessionStorage.getItem('tm.tab') as Tab
-  // svelte-ignore state_referenced_locally
-  let tab = $state<Tab>(setlistId ? 'setlists' : TABS.includes(savedTab) ? savedTab : 'all')
-  let headH = $state(0)
-
-  function pickTab(t: Tab) {
-    if (!setlistId) return void (tab = t)
-    // Leaving the open setlist for that tab of the Library.
-    sessionStorage.setItem('tm.tab', t)
-    navigate({ name: 'library' })
-  }
+  let tab = $state<Tab>(TABS.includes(savedTab) ? savedTab : 'all')
   let query = $state('')
-  let searching = $state(false)
+  // The search bar is hidden until the magnifier at the top right is tapped.
+  let searchOpen = $state(false)
   let addOpen = $state(false)
   let fileInput: HTMLInputElement
-  let searchInput: HTMLInputElement
+  let searchInput: HTMLInputElement | undefined = $state()
 
   const SORT_KEYS = Object.keys(SORT_LABELS) as SortKey[]
   // Each tab keeps its own sort and inverted choice.
@@ -44,10 +35,32 @@
   const setSort = (key: SortKey) => (prefs[tab] = { ...prefs[tab], key })
   const setInverted = (on: boolean) => (prefs[tab] = { ...prefs[tab], inverted: on })
 
-  // Compact view on All songs: titles only, short rows. Remembered on this device.
-  let compact = $state(localStorage.getItem('tm.libraryCompact') === '1')
-  $effect(() => localStorage.setItem('tm.libraryCompact', compact ? '1' : '0'))
+  // Compact view, per tab: titles only, short rows. Remembered on this device.
+  let compactTabs = $state(parseCompact(localStorage.getItem('tm.libraryCompact')))
+  const compact = $derived(compactTabs[tab])
+  $effect(() => localStorage.setItem('tm.libraryCompact', JSON.stringify(compactTabs)))
+  function parseCompact(raw: string | null): Record<Tab, boolean> {
+    // Older versions saved '1' / '0' for All songs only.
+    const out: Record<Tab, boolean> = { all: raw === '1', favorites: false, setlists: false }
+    try {
+      const v = JSON.parse(raw ?? '')
+      if (v && typeof v === 'object') for (const t of TABS) out[t] = v[t] === true
+    } catch {
+      /* keep defaults */
+    }
+    return out
+  }
 
+  // Coming back from a setlist: return to where the list was.
+  onMount(() => {
+    const y = Number(sessionStorage.getItem('tm.libScroll') ?? 0)
+    sessionStorage.removeItem('tm.libScroll')
+    if (y) void tick().then(() => scrollTo(0, y))
+  })
+  function openSetlist(id: string) {
+    sessionStorage.setItem('tm.libScroll', String(scrollY))
+    navigateSlide({ name: 'setlist', setlistId: id }, 'forward')
+  }
   $effect(() => sessionStorage.setItem('tm.tab', tab))
   $effect(() => localStorage.setItem('tm.sortPrefs', JSON.stringify(prefs)))
 
@@ -75,10 +88,15 @@
     return { songs, setlists: setlists.filter((l) => norm(l.name).includes(q)) }
   })
 
+  function openSearch() {
+    // Render the bar now so the keyboard can open in the same tap (iOS needs that).
+    flushSync(() => (searchOpen = true))
+    searchInput?.focus()
+  }
   function closeSearch() {
     query = ''
-    searching = false
     searchInput?.blur()
+    searchOpen = false
   }
 
   function subtitle(song: Song): string {
@@ -129,39 +147,41 @@
   </div>
 {/snippet}
 
-{#snippet setlistRow(list: Setlist)}
-  <button class="row setlist" onclick={() => navigate({ name: 'setlist', setlistId: list.id })}>
+{#snippet setlistRow(list: Setlist, small = false)}
+  <button class="row setlist" onclick={() => openSetlist(list.id)}>
     <span class="grow">
       <span class="title">
         {list.name || 'Untitled setlist'}
         {#if pending.has(list.id)}<span class="pending"><Icon name="sync" size={15} /></span>{/if}
       </span>
-      <span class="meta">{setlistMeta(list)}</span>
+      {#if !small}<span class="meta">{setlistMeta(list)}</span>{/if}
     </span>
     <span class="chev"><Icon name="chevron" size={20} /></span>
   </button>
 {/snippet}
 
-<div class="screen" style:--lib-head="{headH}px">
+<div class="screen">
   <!-- Stays at the top while the list scrolls. -->
-  <div class="sticky-head" bind:clientHeight={headH}>
+  <div class="sticky-head">
   <div class="top">
+    <button class="add" onclick={() => (addOpen = true)} aria-label="Add"><Icon name="plus" size={22} /></button>
     <span class="eyebrow">Top Music</span>
     <button class="chip pedal" onclick={() => navigate({ name: 'pedal' })} aria-label="Pedal settings" title={session.pedalSeen ? 'Pedal connected' : 'Pedal'}>
       <Icon name="pedal" size={18} /><span class="dot" class:on={session.pedalSeen}></span>
     </button>
-    <button class="chip sync-chip" onclick={() => navigate({ name: 'settings', songId: null })} class:has={pending.size > 0}>
-      <Icon name="sync" size={16} /> Sync{pending.size ? ` · ${pending.size}` : ''}
+    <button class="search-btn" class:on={searchOpen} onclick={() => (searchOpen ? closeSearch() : openSearch())} aria-label={searchOpen ? 'Close search' : 'Search'}>
+      <Icon name="search" size={22} />
     </button>
   </div>
 
   {#if remind}
-    <button class="reminder" onclick={() => navigate({ name: 'settings', songId: null })}>
+    <button class="reminder" onclick={() => (session.syncOpen = true)}>
       <Icon name="sync" size={18} /> Not synced for over 2 weeks — tap to back up to iCloud.
     </button>
   {/if}
 
-  <div class="search-row">
+  {#if searchOpen}
+  <div class="search-row" transition:slide={{ duration: 180 }}>
     <label class="search">
       <Icon name="search" size={20} />
       <input
@@ -170,30 +190,23 @@
         enterkeyhint="search"
         placeholder="Find a song or setlist"
         bind:value={query}
-        onfocus={() => (searching = true)}
-        onblur={() => (searching = query.trim() !== '')}
-        onkeydown={(e) => e.key === 'Enter' && searchInput.blur()}
+        onkeydown={(e) => e.key === 'Enter' && searchInput?.blur()}
       />
       {#if query}
-        <button class="clear" onclick={() => { query = ''; searchInput.focus() }} aria-label="Clear search"><Icon name="close" size={18} /></button>
+        <button class="clear" onclick={() => { query = ''; searchInput?.focus() }} aria-label="Clear search"><Icon name="close" size={18} /></button>
       {/if}
     </label>
-    {#if searching || query}
-      <button class="close-search" onmousedown={(e) => e.preventDefault()} onclick={closeSearch}>Close</button>
-    {:else}
-      <button class="add" onclick={() => (addOpen = true)} aria-label="Add"><Icon name="plus" size={26} /></button>
-    {/if}
+    <button class="close-search" onmousedown={(e) => e.preventDefault()} onclick={closeSearch}>Close</button>
   </div>
+  {/if}
 
   {#if !searchResults}
     <div class="pill-tabs tabs">
-      <button class:active={tab === 'all'} onclick={() => pickTab('all')}>All songs</button>
-      <button class:active={tab === 'favorites'} onclick={() => pickTab('favorites')}>Favorites</button>
-      <button class:active={tab === 'setlists'} onclick={() => pickTab('setlists')}>Setlists</button>
+      <button class:active={tab === 'all'} onclick={() => (tab = 'all')}>All songs</button>
+      <button class:active={tab === 'favorites'} onclick={() => (tab = 'favorites')}>Favorites</button>
+      <button class:active={tab === 'setlists'} onclick={() => (tab = 'setlists')}>Setlists</button>
     </div>
-  {/if}
 
-  {#if !searchResults && !setlistId}
     <div class="sort">
       <label class="sort-by">
         <span>Sort</span>
@@ -207,12 +220,10 @@
           <input type="checkbox" checked={inverted} onchange={(e) => setInverted(e.currentTarget.checked)} />
           <span>Invert</span>
         </label>
-        {#if tab === 'all'}
-          <label class="inv">
-            <input type="checkbox" bind:checked={compact} />
-            <span>Compact</span>
-          </label>
-        {/if}
+        <label class="inv">
+          <input type="checkbox" checked={compact} onchange={(e) => (compactTabs[tab] = e.currentTarget.checked)} />
+          <span>Compact</span>
+        </label>
       </span>
     </div>
   {/if}
@@ -233,13 +244,11 @@
     {:else}
       <p class="subtle">No songs match “{query}”.</p>
     {/if}
-  {:else if setlistId}
-    <SetlistEditor {setlistId} />
   {:else}
     {#if tab === 'setlists'}
       {#if setlists.length}
-        <div class="list">
-          {#each setlists as list (list.id)}{@render setlistRow(list)}{/each}
+        <div class="list" class:compact>
+          {#each setlists as list (list.id)}{@render setlistRow(list, compact)}{/each}
         </div>
       {:else}
         <p class="subtle empty">No setlists yet.</p>
@@ -247,10 +256,9 @@
       {/if}
     {:else}
       {@const songs = songsFor(tab)}
-      {@const small = tab === 'all' && compact}
       {#if songs.length}
-        <div class="list" class:compact={small}>
-          {#each songs as song (song.id)}{@render songRow(song, tab, small)}{/each}
+        <div class="list" class:compact>
+          {#each songs as song (song.id)}{@render songRow(song, tab, compact)}{/each}
         </div>
       {:else}
         <p class="subtle empty">{tab === 'favorites' ? 'Tap the star on a song to add it here.' : 'No songs yet. Tap + to add one.'}</p>
@@ -295,8 +303,9 @@
     font-weight: 500;
     white-space: nowrap;
   }
-  .chip.has { color: var(--accent); }
   .chip.pedal { padding: 0 10px; gap: 5px; }
+  .search-btn { display: grid; place-items: center; min-width: 40px; color: var(--text-2); flex: none; }
+  .search-btn.on { color: var(--accent); }
   .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-2); opacity: 0.5; }
   .dot.on { background: var(--accent); opacity: 1; }
   .reminder {
@@ -330,9 +339,11 @@
   .clear { min-width: 36px; min-height: 36px; display: grid; place-items: center; color: var(--text-2); }
   .close-search { color: var(--accent); font-size: 16px; min-width: 0; padding: 0 2px; flex: none; }
   .add {
-    width: 48px;
-    height: 48px;
-    min-width: 48px;
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    min-height: 36px;
+    margin-right: 4px;
     border-radius: 50%;
     background: var(--accent);
     color: var(--on-accent);
@@ -340,7 +351,7 @@
     place-items: center;
     flex: none;
   }
-  .tabs { margin: 16px 0 8px; }
+  .tabs { margin: 12px 0 8px; }
   .sort {
     display: flex;
     align-items: center;
@@ -375,6 +386,7 @@
   .compact .song { min-height: 44px; padding: 0 0 0 4px; }
   .compact .song :global(button) { min-height: 40px; }
   .compact .open { padding: 0; }
+  .compact .setlist { min-height: 44px; padding: 0 4px; }
   .setlist { padding: 10px 4px; }
   .setlist .grow { display: flex; flex-direction: column; }
   .setlist .title { font-size: 20px; font-weight: 600; }

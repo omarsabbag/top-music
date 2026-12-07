@@ -10,6 +10,8 @@ export const session = $state({
   /** True once the "screen may sleep" hint was shown (persisted in DeviceState). */
   wakeHintShown: false,
   toast: null as string | null,
+  /** The Sync sheet (opened from the tab bar or the Library reminder). */
+  syncOpen: false,
   /** Where to resume the show screen after a detour (e.g. to Settings). */
   resume: null as { songId: string; progress: number } | null,
 })

@@ -6,7 +6,7 @@
   import type { Setlist } from '../lib/db/types'
   import { lastPlayed } from '../lib/library/lastPlayed'
   import { orderedSongIds, setlistTotal, songMeta, songTitle } from '../lib/library/order'
-  import { navigate } from '../lib/router.svelte'
+  import { navigate, navigateSlide } from '../lib/router.svelte'
   import { app, mutate, toast } from '../lib/state.svelte'
   import { formatDuration, formatHoursMinutes } from '../lib/time/duration'
 
@@ -198,6 +198,7 @@
   onMount(() => {
     const i = current ? songIds.indexOf(current) : -1
     if (i >= 0) void tick().then(() => rows[i]?.scrollIntoView({ block: 'center' }))
+    else scrollTo(0, 0)
     return () => {
       clearTimeout(holdTimer)
       cancelAnimationFrame(edgeLoop)
@@ -216,7 +217,7 @@
     } else {
       await persist()
     }
-    navigate({ name: 'library' }, true)
+    navigateSlide({ name: 'library' }, 'back', true)
   }
 
   async function remove() {
@@ -233,9 +234,9 @@
   }
 </script>
 
-<div>
-  <!-- Stays put under the Library header while the list scrolls. -->
-  <div class="sub-head" bind:this={header}>
+<div class="screen">
+  <!-- Stays at the top while the list scrolls. -->
+  <div class="sticky-head" bind:this={header}>
   <div class="screen-header">
     <button onclick={leave} aria-label="Back"><Icon name="back" /></button>
     <input class="name" bind:value={name} oninput={onName} onblur={() => void persist()} placeholder="Setlist name" aria-label="Setlist name" />
@@ -337,22 +338,14 @@
 </Sheet>
 
 <style>
-  .sub-head {
-    position: sticky;
-    top: var(--lib-head, 0px);
-    z-index: 4;
-    background: var(--bg);
-    margin: 0 calc(-20px - var(--safe-right)) 0 calc(-20px - var(--safe-left));
-    padding: 0 calc(20px + var(--safe-right)) 0 calc(20px + var(--safe-left));
-  }
-  .sub-head .screen-header { margin: 4px 0 0; }
+  .sticky-head .screen-header { margin: 4px 0 4px; }
   .name {
     flex: 1;
     min-width: 0;
     background: none;
     border: 0;
     outline: none;
-    font-size: 24px;
+    font-size: 28px;
     font-weight: 700;
     padding: 4px 0;
     border-bottom: 1px dashed transparent;

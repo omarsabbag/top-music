@@ -45,7 +45,6 @@
   }
 </script>
 
-<div class="section-title" id="sync">Sync & backup</div>
 <div class="card">
   <div class="status">
     <Icon name="sync" size={22} />

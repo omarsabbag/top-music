@@ -31,14 +31,13 @@
   {#if app.skins.length}
     <div class="card list">
       {#each app.skins as skin (skin.id)}
-        <div class="row">
+        <!-- Name gets the full width on top; what the skin changes and Duplicate sit underneath. -->
+        <div class="skin">
           <button class="swatch" style:background={skin.overrides.backgroundColor ?? '#000'} style:color={skin.overrides.textColor ?? '#fff'} onclick={() => navigate({ name: 'skinEdit', skinId: skin.id })} aria-label="Edit {skin.name}">Aa</button>
-          <button class="grow info" onclick={() => navigate({ name: 'skinEdit', skinId: skin.id })}>
-            <div class="title">{skin.name}</div>
-            <div class="meta">{summary(skin)}</div>
-          </button>
-          <button class="dup" onclick={() => duplicate(skin)} aria-label="Duplicate {skin.name}" title="Duplicate"><Icon name="copy" size={20} /></button>
-          <Toggle label="Apply {skin.name} to all songs" checked={app.settings.activeSkinId === skin.id} onChange={(on) => setActive(skin, on)} />
+          <button class="name" onclick={() => navigate({ name: 'skinEdit', skinId: skin.id })}>{skin.name}</button>
+          <span class="toggle"><Toggle label="Apply {skin.name} to all songs" checked={app.settings.activeSkinId === skin.id} onChange={(on) => setActive(skin, on)} /></span>
+          <button class="meta" onclick={() => navigate({ name: 'skinEdit', skinId: skin.id })}>{summary(skin)}</button>
+          <button class="dup" onclick={() => duplicate(skin)} aria-label="Duplicate {skin.name}" title="Duplicate"><Icon name="copy" size={18} /> Duplicate</button>
         </div>
       {/each}
     </div>
@@ -61,8 +60,46 @@
     border: 1px solid var(--line);
     font-weight: 600;
   }
-  .info { text-align: left; min-width: 0; }
-  .dup { color: var(--text-2); display: grid; place-items: center; min-width: 40px; }
+  .skin {
+    display: grid;
+    grid-template-columns: 44px 1fr auto;
+    grid-template-areas: 'swatch name toggle' 'swatch meta dup';
+    column-gap: 12px;
+    align-items: center;
+    padding: 12px 14px;
+  }
+  .skin + .skin { border-top: 1px solid var(--line); }
+  .swatch { grid-area: swatch; align-self: start; }
+  .name {
+    grid-area: name;
+    text-align: left;
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.25;
+    min-height: 0;
+    padding: 4px 0;
+    overflow-wrap: anywhere;
+  }
+  .toggle { grid-area: toggle; display: flex; justify-content: flex-end; }
+  .meta {
+    grid-area: meta;
+    text-align: left;
+    color: var(--text-2);
+    font-size: 13px;
+    line-height: 1.35;
+    min-height: 0;
+  }
+  .dup {
+    grid-area: dup;
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+    color: var(--text-2);
+    font-size: 13px;
+    min-height: 32px;
+    min-width: 0;
+  }
   .empty { margin-top: 16px; padding: 20px; text-align: center; }
   .empty p { margin: 0 0 12px; color: var(--text-2); }
 </style>

@@ -3,7 +3,6 @@
   import FieldControl from '../components/FieldControl.svelte'
   import Icon from '../components/Icon.svelte'
   import SettingsPreview from '../components/SettingsPreview.svelte'
-  import SyncPanel from '../components/SyncPanel.svelte'
   import TabBar from '../components/TabBar.svelte'
   import { setMeta } from '../lib/chordpro/meta'
   import { parseSong } from '../lib/chordpro/parse'
@@ -149,7 +148,6 @@
         <span class="grow">Touch & pedal controls</span><Icon name="chevron" size={20} />
       </button>
     </div>
-    <SyncPanel />
   {/if}
 </div>
 

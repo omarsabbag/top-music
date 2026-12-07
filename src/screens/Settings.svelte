@@ -43,7 +43,7 @@
     else profileDraft = { ...profileDraft, [field]: value }
   }
 
-  const fields: (keyof DisplaySettings)[] = ['fontFamily', 'fontSize', 'lineHeight', 'textColor', 'backgroundColor', 'chordColor', 'showChords']
+  const fields: (keyof DisplaySettings)[] = ['fontFamily', 'fontSize', 'lineHeight', 'textColor', 'backgroundColor', 'chordColor', 'showChords', 'showMarker', 'showLine', 'markerColor']
   const motion: (keyof DisplaySettings)[] = ['brightness', 'speedAdjust']
 
   async function save() {

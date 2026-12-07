@@ -9,6 +9,12 @@ export type DisplaySettings = {
   backgroundColor: string
   chordColor: string
   showChords: boolean
+  /** Small arrow at the right edge on the reading line of the show screen. */
+  showMarker: boolean
+  /** Dashed line across the screen, under the lyrics, on the reading line. */
+  showLine: boolean
+  /** Color of the marker arrow and line. */
+  markerColor: string
   /** %, 10–100 (dimming overlay) */
   brightness: number
   /** %, −50–50 */
@@ -24,6 +30,7 @@ export const SKIN_FIELDS = [
   'textColor',
   'backgroundColor',
   'chordColor',
+  'markerColor',
   'speedAdjust',
   'brightness',
 ] as const
@@ -56,6 +63,9 @@ export const DEFAULT_PROFILE: DisplaySettings = {
   backgroundColor: '#000000',
   chordColor: DEFAULT_ACCENT,
   showChords: true,
+  showMarker: true,
+  showLine: true,
+  markerColor: DEFAULT_ACCENT,
   brightness: 100,
   speedAdjust: 0,
   lineHeight: 125,

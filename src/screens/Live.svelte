@@ -275,6 +275,11 @@
     onpointercancel={onPointerCancel}
     role="presentation"
   >
+    <!-- Reading marker: fixed in the vertical middle of the lyrics area. -->
+    {#if settings.showLine}<div class="reading-line" style:border-color={settings.markerColor} aria-hidden="true"></div>{/if}
+    {#if settings.showMarker}
+      <svg class="reading-marker" viewBox="0 0 12 16" style:fill={settings.markerColor} aria-hidden="true"><path d="M12 0 L0 8 L12 16 Z" /></svg>
+    {/if}
     <div class="content" bind:this={content}>
       <LyricsView {song} {settings} {accent} {states} pad={14} />
     </div>
@@ -441,7 +446,29 @@
     overflow: hidden;
     touch-action: none;
   }
+  /* Fixed in the vertical middle of the lyrics area. */
+  .reading-line {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    border-top: 1.5px dashed;
+    opacity: 0.85;
+    z-index: 0;
+    pointer-events: none;
+  }
+  .reading-marker {
+    position: absolute;
+    right: calc(3px + var(--safe-right));
+    top: 50%;
+    width: 11px;
+    height: 15px;
+    transform: translateY(-50%);
+    z-index: 2;
+    pointer-events: none;
+  }
   .content {
+    z-index: 1;
     position: absolute;
     left: 0;
     right: 0;

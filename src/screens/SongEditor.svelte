@@ -60,7 +60,7 @@
   }
 
   const displayFields: (keyof DisplaySettings)[] = [
-    'fontFamily', 'fontSize', 'lineHeight', 'textColor', 'backgroundColor', 'chordColor', 'showChords', 'brightness', 'speedAdjust',
+    'fontFamily', 'fontSize', 'lineHeight', 'textColor', 'backgroundColor', 'chordColor', 'showChords', 'showMarker', 'showLine', 'markerColor', 'brightness', 'speedAdjust',
   ]
   function setSetting<K extends keyof DisplaySettings>(field: K, value: DisplaySettings[K]) {
     songSettings = { ...songSettings, [field]: value }

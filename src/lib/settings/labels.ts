@@ -8,6 +8,9 @@ export const FIELD_LABELS: Record<keyof DisplaySettings, string> = {
   backgroundColor: 'Background',
   chordColor: 'Chord color',
   showChords: 'Show chords',
+  showMarker: 'Show marker',
+  showLine: 'Show line',
+  markerColor: 'Marker color',
   brightness: 'App brightness',
   speedAdjust: 'Fine-tune speed',
 }

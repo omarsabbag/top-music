@@ -32,20 +32,20 @@
     <span>Line spacing</span>
     <Stepper value={(value as number) ?? 125} min={LINE_HEIGHT_MIN} max={LINE_HEIGHT_MAX} step={5} suffix="%" onChange={(v) => onChange(v)} />
   </div>
-{:else if field === 'textColor' || field === 'backgroundColor' || field === 'chordColor'}
+{:else if field === 'textColor' || field === 'backgroundColor' || field === 'chordColor' || field === 'markerColor'}
   <div class="stack">
     <span>{FIELD_LABELS[field]}</span>
     <ColorField
       label={FIELD_LABELS[field]}
       value={value as string}
-      presets={field === 'textColor' ? TEXT_COLORS : field === 'backgroundColor' ? BACKGROUND_COLORS : CHORD_COLORS}
+      presets={field === 'textColor' ? TEXT_COLORS : field === 'backgroundColor' ? BACKGROUND_COLORS : CHORD_COLORS /* marker: same choices as chords */}
       onChange={(c) => onChange(c)}
     />
   </div>
-{:else if field === 'showChords'}
+{:else if field === 'showChords' || field === 'showMarker' || field === 'showLine'}
   <div class="line">
-    <span>Show chords</span>
-    <Toggle label="Show chords" checked={value as boolean} onChange={(v) => onChange(v)} />
+    <span>{FIELD_LABELS[field]}</span>
+    <Toggle label={FIELD_LABELS[field]} checked={value as boolean} onChange={(v) => onChange(v)} />
   </div>
 {:else if field === 'brightness'}
   <RangeRow

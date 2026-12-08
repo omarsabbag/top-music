@@ -115,8 +115,8 @@
     const y = startY - engine.offset
     content.style.transform = `translate3d(0, ${y}px, 0)`
     progressFill.style.transform = `scaleX(${engine.distance > 0 ? engine.progress : 0})`
-    // A section becomes "current" (accent bar) once it reaches the upper third of the screen.
-    const next = sectionStates(sectionTops, -startY + engine.offset + viewportH / 3)
+    // A section becomes "current" (accent bar) once it reaches the middle of the screen, where the marker is.
+    const next = sectionStates(sectionTops, -startY + engine.offset + viewportH / 2)
     if (next.join() !== states.join()) states = next
   }
 

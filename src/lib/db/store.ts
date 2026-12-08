@@ -1,7 +1,7 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
 import { DEFAULT_KEYMAP } from '../input/keys'
 import { SAMPLE_SONG_BODY } from '../sample/songs'
-import { DEFAULT_ACCENT, DEFAULT_PROFILE, type DisplaySettings, type Skin } from '../settings/types'
+import { DEFAULT_INTERFACE_COLOR, DEFAULT_PROFILE, type DisplaySettings, type Skin } from '../settings/types'
 import type { AppSettings, BackupData, DeviceState, ProfileRecord, Setlist, Song } from './types'
 
 interface TopMusicDB extends DBSchema {
@@ -53,7 +53,7 @@ export const newId = (): string => {
 const plain = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T
 
 const defaultAppSettings = (): AppSettings => ({
-  accentColor: DEFAULT_ACCENT,
+  accentColor: DEFAULT_INTERFACE_COLOR,
   activeSkinId: null,
   keyMap: structuredClone(DEFAULT_KEYMAP),
   updatedAt: 0,

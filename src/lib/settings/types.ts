@@ -45,6 +45,8 @@ export type Skin = {
 }
 
 export const DEFAULT_ACCENT = '#D4F55A'
+/** Default interface (accent) color: blue. */
+export const DEFAULT_INTERFACE_COLOR = '#4FC3F7'
 export const FALLBACK_SCROLL_SECONDS = 210
 
 export const FONT_SIZE_MIN = 14
@@ -63,8 +65,8 @@ export const DEFAULT_PROFILE: DisplaySettings = {
   backgroundColor: '#000000',
   chordColor: DEFAULT_ACCENT,
   showChords: true,
-  showMarker: true,
-  showLine: true,
+  showMarker: false,
+  showLine: false,
   markerColor: DEFAULT_ACCENT,
   brightness: 100,
   speedAdjust: 0,

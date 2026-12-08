@@ -1,7 +1,7 @@
 import { openStore, type Store } from './db/store'
 import type { AppSettings, DeviceState, Setlist, Song } from './db/types'
 import { DEFAULT_KEYMAP } from './input/keys'
-import { DEFAULT_ACCENT, DEFAULT_PROFILE, type DisplaySettings, type Skin } from './settings/types'
+import { DEFAULT_INTERFACE_COLOR, DEFAULT_PROFILE, type DisplaySettings, type Skin } from './settings/types'
 
 /** Session-wide reactive state shared between screens. */
 export const session = $state({
@@ -21,7 +21,7 @@ export const app = $state({
   setlists: [] as Setlist[],
   skins: [] as Skin[],
   profile: { ...DEFAULT_PROFILE } as DisplaySettings,
-  settings: { accentColor: DEFAULT_ACCENT, activeSkinId: null, keyMap: DEFAULT_KEYMAP, updatedAt: 0 } as AppSettings,
+  settings: { accentColor: DEFAULT_INTERFACE_COLOR, activeSkinId: null, keyMap: DEFAULT_KEYMAP, updatedAt: 0 } as AppSettings,
   device: { syncedVersions: {}, lastExportAt: null, wakeHintShown: false } as DeviceState,
 })
 

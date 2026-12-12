@@ -81,6 +81,7 @@ export function parseSong(text: string): ParsedSong {
         if (v !== null) meta.scrollDuration = v
       } else if (name === 'comment' || name === 'c') push({ kind: 'comment', text: value })
       else if (name === 'start') pendingStart = true
+      else if (name === 'pause') push({ kind: 'pause', text: value })
       else if (name in SECTION_START) {
         close()
         const kind = SECTION_START[name]

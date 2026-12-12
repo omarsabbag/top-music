@@ -51,6 +51,8 @@
           </p>
         {:else if line.kind === 'comment'}
           <div class="note"><span class="note-label">NOTE</span>{line.text}</div>
+        {:else if line.kind === 'pause'}
+          <div class="pause" data-pause><span class="pause-label">PAUSE</span>{#if line.text}<span class="pause-text">{line.text}</span>{/if}</div>
         {:else if line.kind === 'start'}
           <div class="start" data-start aria-label="Start here"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2 L14 8 L2 14 L5 8 Z" /></svg></div>
         {:else}
@@ -126,6 +128,25 @@
     letter-spacing: 0.04em;
     color: var(--accent);
     margin-bottom: 2px;
+  }
+  .pause {
+    font-family: Inter, -apple-system, sans-serif;
+    font-size: max(15px, 0.55em);
+    line-height: 1.35;
+    margin: 0.5em 0;
+    padding: 10px 16px;
+    border-radius: 12px;
+    border: 2px solid #ff3b30;
+    background: color-mix(in srgb, #ff3b30 16%, transparent);
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+  }
+  .pause-label {
+    color: #ff3b30;
+    font-weight: 800;
+    letter-spacing: 0.08em;
   }
   .start {
     position: relative;

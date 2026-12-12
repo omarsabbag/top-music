@@ -3,7 +3,7 @@ export type MetaKey = 'title' | 'artist' | 'key' | 'duration' | 'x_scroll_durati
 const DIRECTIVE_RE = /^\{\s*([\w-]+)\s*(?::.*)?\}$/
 const ALIASES: Record<string, MetaKey> = { t: 'title' }
 const NON_META = new Set([
-  'start', 'comment', 'c',
+  'start', 'comment', 'c', 'pause',
   'start_of_verse', 'sov', 'end_of_verse', 'eov',
   'start_of_chorus', 'soc', 'end_of_chorus', 'eoc',
   'start_of_bridge', 'sob', 'end_of_bridge', 'eob',

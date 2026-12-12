@@ -4,6 +4,8 @@ export type Line =
   | { kind: 'lyrics'; chunks: Chunk[] }
   | { kind: 'comment'; text: string }
   | { kind: 'start' }
+  /** {pause}: auto-scroll stops when this reaches the middle of the screen. */
+  | { kind: 'pause'; text: string }
   | { kind: 'empty' }
 
 export type SectionKind = 'verse' | 'chorus' | 'bridge' | 'none'

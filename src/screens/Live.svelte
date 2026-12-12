@@ -98,12 +98,21 @@
       (el) => el.getBoundingClientRect().top - base,
     )
     // End where the last lyric or note ends (ignores trailing blank lines and padding).
-    const visible = content.querySelectorAll<HTMLElement>('.line, .note')
+    const visible = content.querySelectorAll<HTMLElement>('.line, .note, .pause')
     const lastBottom = visible.length ? visible[visible.length - 1].getBoundingClientRect().bottom - base + 4 : content.scrollHeight
     // The song always opens at its top; the {start} arrow is only a visual cue.
     const g = scrollGeometry(lastBottom, viewport.clientHeight, 0)
     startY = g.startY
     engine.setDistance(g.distance)
+    // {pause}: scrolling stops when the middle of the PAUSE box reaches the middle of the screen.
+    engine.setStops(
+      [...content.querySelectorAll<HTMLElement>('[data-pause]')]
+        .map((el) => {
+          const r = el.getBoundingClientRect()
+          return r.top - base + r.height / 2 + startY - viewportH / 2
+        })
+        .filter((o) => o > 0),
+    )
     if (!resumed && engine.distance > 0) {
       resumed = true
       // svelte-ignore state_referenced_locally

@@ -168,4 +168,52 @@ describe('ScrollEngine', () => {
     engine.seek(-1)
     expect(engine.offset).toBe(0)
   })
+
+  describe('pause stops ({pause})', () => {
+    test('stops exactly at a stop and notifies', () => {
+      engine.setStops([300])
+      engine.play()
+      changes = 0
+      advance(50_000) // would reach 500
+      expect(engine.offset).toBe(300)
+      expect(engine.playing).toBe(false)
+      expect(changes).toBe(1)
+    })
+
+    test('the next play goes past the stop it is sitting on', () => {
+      engine.setStops([300])
+      engine.play()
+      advance(50_000)
+      engine.play()
+      advance(10_000)
+      expect(engine.offset).toBe(400)
+      expect(engine.playing).toBe(true)
+    })
+
+    test('several stops are hit one by one', () => {
+      engine.setStops([600, 200])
+      engine.play()
+      advance(100_000)
+      expect(engine.offset).toBe(200)
+      engine.play()
+      advance(100_000)
+      expect(engine.offset).toBe(600)
+    })
+
+    test('a stop behind the current position is ignored', () => {
+      engine.seek(0.5)
+      engine.setStops([300])
+      engine.play()
+      advance(10_000)
+      expect(engine.offset).toBe(600)
+    })
+
+    test('dragging past a stop does not trigger it', () => {
+      engine.setStops([300])
+      engine.dragBy(400)
+      engine.play()
+      advance(10_000)
+      expect(engine.offset).toBe(500)
+    })
+  })
 })

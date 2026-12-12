@@ -150,4 +150,14 @@ describe('parseSong', () => {
     expect(sections[0].lines.map((l) => l.kind)).toEqual(['lyrics', 'empty'])
     expect(sections[1].lines.map((l) => l.kind)).toEqual(['start', 'lyrics'])
   })
+
+  test('{pause} becomes a pause line, with optional text', () => {
+    const lines = parseSong('A\n{pause}\nB\n{pause: Guitar solo}').sections[0].lines
+    expect(lines).toEqual([
+      { kind: 'lyrics', chunks: [{ chord: null, text: 'A' }] },
+      { kind: 'pause', text: '' },
+      { kind: 'lyrics', chunks: [{ chord: null, text: 'B' }] },
+      { kind: 'pause', text: 'Guitar solo' },
+    ])
+  })
 })

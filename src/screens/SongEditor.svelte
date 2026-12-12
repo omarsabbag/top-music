@@ -166,6 +166,7 @@
     ['{sob}', 'bridge start'],
     ['{eob}', 'bridge end'],
     ['{c: Solo - 8 bars}', 'comment'],
+    ['{pause}', 'stops scrolling mid-screen; tap to go on'],
     ['{start}', 'orange arrow: tap time'],
     ['{title: Song name}', 'title'],
     ['{artist: Name}', 'artist'],

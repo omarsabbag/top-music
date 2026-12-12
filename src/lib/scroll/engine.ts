@@ -18,6 +18,7 @@ export class ScrollEngine {
   #adjust = 0
   #playing = false
   #last = 0
+  #stops: number[] = []
 
   constructor(now: () => number = () => performance.now()) {
     this.#now = now
@@ -44,6 +45,11 @@ export class ScrollEngine {
     const fraction = this.#distance > 0 ? this.#offset / this.#distance : 0
     this.#distance = Math.max(0, px)
     this.#offset = fraction * this.#distance
+  }
+
+  /** Offsets where auto-scroll stops by itself ({pause}); play again to go on. */
+  setStops(offsets: number[]): void {
+    this.#stops = [...offsets].sort((a, b) => a - b)
   }
 
   setTiming(scrollSeconds: number, speedAdjustPct: number): void {
@@ -90,8 +96,15 @@ export class ScrollEngine {
 
   tick(): void {
     if (!this.#playing) return
+    const from = this.#offset
     this.#advance()
-    if (this.#offset >= this.#distance) {
+    // A stop crossed while auto-scrolling (not one we are sitting on) pauses right there.
+    const stop = this.#stops.find((s) => s > from && s <= this.#offset)
+    if (stop !== undefined && stop < this.#distance) {
+      this.#offset = stop
+      this.#playing = false
+      this.onChange?.()
+    } else if (this.#offset >= this.#distance) {
       this.#offset = this.#distance
       this.#playing = false
       this.onChange?.()

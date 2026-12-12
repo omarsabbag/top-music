@@ -104,12 +104,12 @@
     const g = scrollGeometry(lastBottom, viewport.clientHeight, 0)
     startY = g.startY
     engine.setDistance(g.distance)
-    // {pause}: scrolling stops when the middle of the PAUSE box reaches the middle of the screen.
+    // {pause}: scrolling stops when the middle of the PAUSE box reaches the upper third of the screen.
     engine.setStops(
       [...content.querySelectorAll<HTMLElement>('[data-pause]')]
         .map((el) => {
           const r = el.getBoundingClientRect()
-          return r.top - base + r.height / 2 + startY - viewportH / 2
+          return r.top - base + r.height / 2 + startY - viewportH / 3
         })
         .filter((o) => o > 0),
     )

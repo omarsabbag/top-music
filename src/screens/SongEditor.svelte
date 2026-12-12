@@ -166,7 +166,7 @@
     ['{sob}', 'bridge start'],
     ['{eob}', 'bridge end'],
     ['{c: Solo - 8 bars}', 'comment'],
-    ['{pause}', 'stops scrolling mid-screen; tap to go on'],
+    ['{pause}', 'PAUSE: scrolling stops at the upper third; tap to go on'],
     ['{start}', 'orange arrow: tap time'],
     ['{title: Song name}', 'title'],
     ['{artist: Name}', 'artist'],
@@ -260,7 +260,7 @@
       onblur={syncDurationFields}
       spellcheck="false"
       autocapitalize="sentences"
-      placeholder={'Paste or type lyrics.\n\n[G]Chords go in [D]brackets\n{soc} … {eoc} marks a chorus\n{c: Solo} adds a note\n{start} marks where to tap play'}
+      placeholder={'Paste or type lyrics.\n\n[G]Chords go in [D]brackets\n{soc} … {eoc} marks a chorus\n{c: Solo} adds a note\n{pause} stops the scrolling\n{start} marks where to tap play'}
     ></textarea>
   {/if}
 

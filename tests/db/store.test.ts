@@ -22,6 +22,7 @@ describe('first open', () => {
     const app = await store.getAppSettings()
     expect(app.accentColor).toBe('#4FC3F7')
     expect(app.activeSkinId).toBeNull()
+    expect(app.openAtTop).toBe(true)
     expect(app.keyMap).toEqual(DEFAULT_KEYMAP)
     expect(await store.getDeviceState()).toEqual({ syncedVersions: { 'sample-after-the-glow': 0 }, lastExportAt: null, wakeHintShown: false })
   })

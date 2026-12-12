@@ -56,6 +56,7 @@ const defaultAppSettings = (): AppSettings => ({
   accentColor: DEFAULT_INTERFACE_COLOR,
   activeSkinId: null,
   keyMap: structuredClone(DEFAULT_KEYMAP),
+  openAtTop: true,
   updatedAt: 0,
 })
 const defaultDevice = (): DeviceState => ({ syncedVersions: {}, lastExportAt: null, wakeHintShown: false })

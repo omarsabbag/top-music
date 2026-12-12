@@ -28,6 +28,8 @@ export type AppSettings = {
   accentColor: string
   activeSkinId: string | null
   keyMap: KeyMap
+  /** Show screen always starts at the top. Missing (older data) counts as on. */
+  openAtTop?: boolean
   updatedAt: number
 }
 

@@ -10,6 +10,7 @@
   import { navigate } from '../lib/router.svelte'
   import { FIELD_LABELS } from '../lib/settings/labels'
   import { ACCENT_COLORS } from '../lib/settings/palettes'
+  import Toggle from '../components/Toggle.svelte'
   import { resolveSettings } from '../lib/settings/resolve'
   import { DEFAULT_PROFILE, type DisplaySettings } from '../lib/settings/types'
   import { activeSkin, app, mutate, toast } from '../lib/state.svelte'
@@ -63,6 +64,10 @@
   function resetSong() {
     songDraft = { ...app.profile }
     toast('Reset to Default — tap Save to keep it')
+  }
+
+  async function setOpenAtTop(on: boolean) {
+    await mutate((s) => s.saveAppSettings({ ...app.settings, openAtTop: on }))
   }
 
   async function setAccent(c: string) {
@@ -143,6 +148,10 @@
       <div class="cell stack">
         <span>Interface color</span>
         <ColorField label="Interface color" value={app.settings.accentColor} presets={ACCENT_COLORS} onChange={setAccent} />
+      </div>
+      <div class="cell row">
+        <span class="grow">Lyrics always open at the top</span>
+        <Toggle label="Lyrics always open at the top" checked={app.settings.openAtTop !== false} onChange={setOpenAtTop} />
       </div>
       <button class="cell row" onclick={() => navigate({ name: 'pedal' })}>
         <span class="grow">Touch & pedal controls</span><Icon name="chevron" size={20} />

@@ -20,7 +20,10 @@
     return i < 0 ? null : { index: i + 1, remaining: order.length - i - 1 }
   })
 
-  // Rule: the lyrics always open at the top, even after a detour to Edit or Settings.
+  // Settings › "Lyrics always open at the top" (on by default). When it is off, coming back
+  // from Edit or Settings resumes where the song was.
+  // svelte-ignore state_referenced_locally
+  const startAt = app.settings.openAtTop !== false ? 0 : session.resume?.songId === songId ? session.resume.progress : 0
   session.resume = null
 
   // Remember where the show is, per setlist (shown on the setlist page).
@@ -57,6 +60,7 @@
       onPrev={() => go(nb.prev)}
       onNext={() => go(nb.next)}
       onBack={() => navigate(typeof from === 'object' ? { name: 'setlist', setlistId: from.setlistId } : { name: 'library' })}
+      {startAt}
       {position}
       onOpenSettings={(progress) => {
         remember(progress)

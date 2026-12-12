@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte'
+  import { installKeyboardFix } from './lib/device/keyboardFix'
   import { actionForKey } from './lib/input/keys'
   import { router } from './lib/router.svelte'
   import { app, db, initApp, session } from './lib/state.svelte'
@@ -22,7 +23,11 @@
     void initApp()
     const onHash = () => (isDebug = location.hash === '#/debug')
     addEventListener('hashchange', onHash)
-    return () => removeEventListener('hashchange', onHash)
+    const removeKeyboardFix = installKeyboardFix()
+    return () => {
+      removeEventListener('hashchange', onHash)
+      removeKeyboardFix()
+    }
   })
 
   // Any mapped pedal key, on any screen, proves the pedal is connected.

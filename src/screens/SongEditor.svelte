@@ -37,7 +37,6 @@
   let confirmDelete = $state(false)
   let fileInput: HTMLInputElement
   let textArea = $state<HTMLTextAreaElement>()
-  let typing = $state(false)
 
   // The lyrics box grows with its text, so only the page scrolls. A box that scrolls
   // inside a scrolling page makes iOS text selection and copy/paste unreliable.
@@ -50,7 +49,6 @@
     ta.style.height = `${ta.scrollHeight + 2}px`
     scrollTo(0, y)
   })
-  const isField = (t: EventTarget | null) => t instanceof HTMLElement && /^(INPUT|TEXTAREA)$/.test(t.tagName)
 
   const parsed = $derived(parseSong(body))
   const meta = $derived(parsed.meta)
@@ -191,7 +189,7 @@
   )
 </script>
 
-<div class="screen" onfocusin={(e) => (typing = isField(e.target))} onfocusout={() => (typing = false)}>
+<div class="screen">
   <div class="sticky-head">
   <div class="screen-header">
     <button onclick={leave} aria-label="Back"><Icon name="back" /></button>
@@ -294,16 +292,14 @@
       {/if}
     </div>
   {/if}
+
+  <!-- In the page, not pinned to the screen bottom: a bar fixed over the iOS keyboard
+       gets in the way of taps and text selection. Save is also in the header. -->
+  <button class="btn-primary save-end" onclick={save}>Save song</button>
 </div>
 
 <input bind:this={fileInput} type="file" accept={SONG_FILE_ACCEPT} hidden onchange={importFile} />
 
-{#if !typing}
-  <!-- Hidden while typing: a fixed bar above the iOS keyboard gets in the way of text selection. -->
-  <div class="bottom-actions">
-    <button class="btn-primary" onclick={save}>Save song</button>
-  </div>
-{/if}
 
 <ConfirmDiscard open={askDiscard} onKeep={() => (askDiscard = false)} onDiscard={done} onSave={() => { askDiscard = false; void save() }} />
 
@@ -346,4 +342,5 @@
   .display > .cell + .cell { border-top: 1px solid var(--line); }
   .link { color: var(--accent); font-size: 16px; min-height: 40px; margin: 8px 4px 0; }
   .danger-row { gap: 8px; }
+  .save-end { width: 100%; margin-top: 20px; }
 </style>

@@ -26,7 +26,7 @@
   // Display settings of this song only (new songs start from the Default profile).
   // svelte-ignore state_referenced_locally
   let songSettings = $state<DisplaySettings>({ ...(existing?.settings ?? app.profile) })
-  // Opened from the show screen → return there (it resumes where it was).
+  // Opened from the show screen → return there (the song starts again from the top).
   // svelte-ignore state_referenced_locally
   const fromLive = session.resume?.songId === songId
   function done() {

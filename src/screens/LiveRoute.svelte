@@ -20,9 +20,7 @@
     return i < 0 ? null : { index: i + 1, remaining: order.length - i - 1 }
   })
 
-  // Resume where the musician left off when coming back from Settings for this song.
-  // svelte-ignore state_referenced_locally
-  const startAt = session.resume?.songId === songId ? session.resume.progress : 0
+  // Rule: the lyrics always open at the top, even after a detour to Edit or Settings.
   session.resume = null
 
   // Remember where the show is, per setlist (shown on the setlist page).
@@ -59,7 +57,6 @@
       onPrev={() => go(nb.prev)}
       onNext={() => go(nb.next)}
       onBack={() => navigate(typeof from === 'object' ? { name: 'setlist', setlistId: from.setlistId } : { name: 'library' })}
-      {startAt}
       {position}
       onOpenSettings={(progress) => {
         remember(progress)

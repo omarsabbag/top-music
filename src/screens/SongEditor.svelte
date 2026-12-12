@@ -36,6 +36,21 @@
   let askDiscard = $state(false)
   let confirmDelete = $state(false)
   let fileInput: HTMLInputElement
+  let textArea = $state<HTMLTextAreaElement>()
+  let typing = $state(false)
+
+  // The lyrics box grows with its text, so only the page scrolls. A box that scrolls
+  // inside a scrolling page makes iOS text selection and copy/paste unreliable.
+  $effect(() => {
+    void body
+    const ta = textArea
+    if (!ta) return
+    const y = scrollY
+    ta.style.height = 'auto'
+    ta.style.height = `${ta.scrollHeight + 2}px`
+    scrollTo(0, y)
+  })
+  const isField = (t: EventTarget | null) => t instanceof HTMLElement && /^(INPUT|TEXTAREA)$/.test(t.tagName)
 
   const parsed = $derived(parseSong(body))
   const meta = $derived(parsed.meta)
@@ -176,13 +191,17 @@
   )
 </script>
 
-<div class="screen">
+<div class="screen" onfocusin={(e) => (typing = isField(e.target))} onfocusout={() => (typing = false)}>
+  <div class="sticky-head">
   <div class="screen-header">
     <button onclick={leave} aria-label="Back"><Icon name="back" /></button>
     <h1>{songId === 'new' ? 'New song' : 'Edit song'}</h1>
     <button class="fav" class:on={favorite} onclick={() => (favorite = !favorite)} aria-label="Favorite">
       <Icon name={favorite ? 'starFilled' : 'star'} size={24} />
     </button>
+    <!-- Save also lives up here: the iOS keyboard bar covers the bottom one while typing. -->
+    <button class="action" onclick={save}>Save</button>
+  </div>
   </div>
 
   <div class="card">
@@ -229,6 +248,7 @@
   {:else}
     <textarea
       class="body"
+      bind:this={textArea}
       bind:value={body}
       onblur={syncDurationFields}
       spellcheck="false"
@@ -278,13 +298,18 @@
 
 <input bind:this={fileInput} type="file" accept={SONG_FILE_ACCEPT} hidden onchange={importFile} />
 
-<div class="bottom-actions">
-  <button class="btn-primary" onclick={save}>Save song</button>
-</div>
+{#if !typing}
+  <!-- Hidden while typing: a fixed bar above the iOS keyboard gets in the way of text selection. -->
+  <div class="bottom-actions">
+    <button class="btn-primary" onclick={save}>Save song</button>
+  </div>
+{/if}
 
 <ConfirmDiscard open={askDiscard} onKeep={() => (askDiscard = false)} onDiscard={done} onSave={() => { askDiscard = false; void save() }} />
 
 <style>
+  .sticky-head { padding-bottom: 8px; margin-bottom: 8px; }
+  .sticky-head .screen-header { margin-bottom: 0; }
   .screen-header .fav { color: var(--text-2); }
   .screen-header .fav.on { color: var(--accent); }
   .sep { border-top: 1px solid var(--line); }
@@ -305,7 +330,8 @@
     font-family: ui-monospace, 'SF Mono', Menlo, monospace;
     font-size: 16px;
     line-height: 1.5;
-    resize: vertical;
+    resize: none;
+    overflow: hidden;
     outline: none;
   }
   .preview { border-radius: var(--radius); padding: 8px 0 24px; overflow: hidden; }

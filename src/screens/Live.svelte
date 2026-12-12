@@ -32,6 +32,7 @@
     onSelectSkin,
     onFontSize,
     startAt = 0,
+    position = null,
   }: {
     body: string
     settings: DisplaySettings
@@ -51,6 +52,8 @@
     onFontSize: (pt: number) => void
     /** Progress fraction to resume at (0 = the {start} marker). */
     startAt?: number
+    /** Place in the setlist: song number and how many songs are left. */
+    position?: { index: number; remaining: number } | null
   } = $props()
 
   const song = $derived(parseSong(body))
@@ -316,11 +319,13 @@
   {#if !fullscreen}
     <footer class="bar bottom" class:locked>
       <button class="icon" onclick={onPrev} disabled={locked || !hasPrev} aria-label="Previous song"><Icon name="prev" /></button>
+      {#if position}<span class="count" aria-label="Song {position.index}">{position.index}</span>{/if}
       <div class="stepper">
         <button class="icon" onclick={() => setSize(-1)} disabled={locked} aria-label="Smaller text"><Icon name="minus" size={24} /></button>
         <span>{settings.fontSize} pt</span>
         <button class="icon" onclick={() => setSize(1)} disabled={locked} aria-label="Larger text"><Icon name="plus" size={24} /></button>
       </div>
+      {#if position}<span class="count" aria-label="{position.remaining} songs left">{position.remaining}</span>{/if}
       <button class="icon" onclick={onNext} disabled={locked || !hasNext} aria-label="Next song"><Icon name="next" /></button>
     </footer>
   {/if}
@@ -534,6 +539,14 @@
     background: var(--accent);
     transform-origin: left;
     transform: scaleX(0);
+  }
+  .count {
+    min-width: 40px;
+    text-align: center;
+    font-size: 20px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-2);
   }
   .stepper {
     display: flex;

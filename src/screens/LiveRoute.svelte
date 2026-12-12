@@ -14,6 +14,11 @@
   const settings = $derived(song ? resolveSettings(song.settings, skin) : null)
   const order = $derived(orderedSongIds(from, app.songs, app.setlists))
   const nb = $derived(neighbors(order, songId))
+  // In a setlist the footer shows the song number and how many are left.
+  const position = $derived.by(() => {
+    const i = typeof from === 'object' ? order.indexOf(songId) : -1
+    return i < 0 ? null : { index: i + 1, remaining: order.length - i - 1 }
+  })
 
   // Resume where the musician left off when coming back from Settings for this song.
   // svelte-ignore state_referenced_locally
@@ -55,6 +60,7 @@
       onNext={() => go(nb.next)}
       onBack={() => navigate(typeof from === 'object' ? { name: 'setlist', setlistId: from.setlistId } : { name: 'library' })}
       {startAt}
+      {position}
       onOpenSettings={(progress) => {
         remember(progress)
         navigate({ name: 'settings', songId: song.id })

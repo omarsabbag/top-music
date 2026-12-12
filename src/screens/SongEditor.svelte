@@ -1,5 +1,6 @@
 <script lang="ts">
   import ConfirmDiscard from '../components/ConfirmDiscard.svelte'
+  import { guardTapScroll } from '../lib/device/tapScrollGuard'
   import FieldControl from '../components/FieldControl.svelte'
   import { withAutoTitle } from '../lib/chordpro/title'
   import type { DisplaySettings } from '../lib/settings/types'
@@ -48,6 +49,13 @@
     ta.style.height = 'auto'
     ta.style.height = `${ta.scrollHeight + 2}px`
     scrollTo(0, y)
+  })
+  // Tapping a spot in the lyrics should not make the page jump.
+  let headerEl = $state<HTMLElement>()
+  $effect(() => {
+    const ta = textArea
+    if (!ta) return
+    return guardTapScroll(ta, { topInset: () => headerEl?.getBoundingClientRect().bottom ?? 0 })
   })
 
   const parsed = $derived(parseSong(body))
@@ -190,7 +198,7 @@
 </script>
 
 <div class="screen">
-  <div class="sticky-head">
+  <div class="sticky-head" bind:this={headerEl}>
   <div class="screen-header">
     <button onclick={leave} aria-label="Back"><Icon name="back" /></button>
     <h1>{songId === 'new' ? 'New song' : 'Edit song'}</h1>

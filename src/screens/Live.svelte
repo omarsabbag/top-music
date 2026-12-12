@@ -572,6 +572,15 @@
     text-align: center;
     color: var(--text);
   }
+  /* Narrow phones (e.g. iPhone with Display Zoom, 320pt wide): squeeze the footer so the
+     next-song button stays on screen. */
+  @media (max-width: 370px) {
+    .bar.bottom { gap: 0; padding-left: calc(4px + var(--safe-left)); padding-right: calc(4px + var(--safe-right)); }
+    .count { min-width: 30px; font-size: 18px; }
+    .stepper { gap: 0; padding: 0 2px; }
+    .stepper .icon { min-width: 38px; }
+    .stepper span { min-width: 48px; font-size: 16px; }
+  }
   .dim {
     position: absolute;
     inset: 0;

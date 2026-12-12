@@ -32,6 +32,7 @@
     onSelectSkin,
     onFontSize,
     startAt = 0,
+    onLeave,
     position = null,
   }: {
     body: string
@@ -52,6 +53,8 @@
     onFontSize: (pt: number) => void
     /** Progress fraction to resume at (0 = the {start} marker). */
     startAt?: number
+    /** Called when the show screen closes, with how far the lyrics had scrolled (0–1). */
+    onLeave?: (progress: number) => void
     /** Place in the setlist: song number and how many songs are left. */
     position?: { index: number; remaining: number } | null
   } = $props()
@@ -224,6 +227,8 @@
   }
 
   onMount(() => {
+    // svelte-ignore state_referenced_locally
+    const leave = onLeave // the song this screen was opened for
     let raf = 0
     const loop = () => {
       if (engine.playing) {
@@ -251,6 +256,7 @@
     })
 
     return () => {
+      leave?.(engine.distance > 0 ? engine.progress : 0)
       cancelAnimationFrame(raf)
       ro.disconnect()
       release()

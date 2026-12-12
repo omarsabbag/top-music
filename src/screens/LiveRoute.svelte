@@ -1,5 +1,6 @@
 <script lang="ts">
   import { rememberPlayed } from '../lib/library/lastPlayed'
+  import { savedPosition, savePosition } from '../lib/library/scrollPosition'
   import { songTitle, neighbors, orderedSongIds } from '../lib/library/order'
   import { navigate } from '../lib/router.svelte'
   import type { LiveFrom } from '../lib/router'
@@ -20,16 +21,19 @@
     return i < 0 ? null : { index: i + 1, remaining: order.length - i - 1 }
   })
 
-  // Settings › "Lyrics always open at the top" (on by default). When it is off, coming back
-  // from Edit or Settings resumes where the song was.
-  // svelte-ignore state_referenced_locally
-  const startAt = app.settings.openAtTop !== false ? 0 : session.resume?.songId === songId ? session.resume.progress : 0
+  // Settings › "Lyrics always open at the top" (on by default). When it is off, the song
+  // continues where it was left last time, whichever way it is opened.
+  // Per song: skipping to the next song keeps this route and changes songId.
+  const startAt = $derived(app.settings.openAtTop !== false ? 0 : savedPosition(songId))
   session.resume = null
 
   // Remember where the show is, per setlist (shown on the setlist page).
   $effect(() => {
     if (typeof from === 'object' && song) rememberPlayed(from.setlistId, song.id)
   })
+
+  // Bound to the song id now: on skip, the old screen closes after `song` already changed.
+  const leaveFor = (id: string) => (progress: number) => savePosition(id, progress)
 
   const go = (id: string | null) => id && navigate({ name: 'live', songId: id, from }, true)
 
@@ -61,6 +65,7 @@
       onNext={() => go(nb.next)}
       onBack={() => navigate(typeof from === 'object' ? { name: 'setlist', setlistId: from.setlistId } : { name: 'library' })}
       {startAt}
+      onLeave={leaveFor(song.id)}
       {position}
       onOpenSettings={(progress) => {
         remember(progress)
